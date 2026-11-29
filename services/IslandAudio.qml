@@ -16,6 +16,8 @@ Singleton {
     property PwNode sink: Audio.sink
     property var audibleStreams: []
     property var held: ({})
+    readonly property bool hasMechvibesStream: links.linkGroups.some(group => Logic.isMechvibesStream(group.source?.properties ?? {}))
+    property real playbackPeak: 0
     readonly property bool sinkSilenced: !root.sink?.audio || root.sink.audio.muted || root.sink.audio.volume <= 0
     readonly property bool audible: audibleStreams.length > 0
     readonly property string label: audibleStreams.map(s => s.label).filter((name, i, names) => names.indexOf(name) === i).join(" + ")
@@ -35,7 +37,7 @@ Singleton {
             readonly property bool silenced: !!source?.audio && (source.audio.muted || source.audio.volume <= 0)
             // No channel positions (Spotify): Quickshell's peak monitor can't match the capture stream and reads silence.
             readonly property bool blind: !!source?.audio && source.audio.channels.length > 0 && source.audio.channels.every(channel => channel === PwAudioChannel.Unknown)
-            readonly property bool eligible: root.enabled && modelData.state === PwLinkState.Active && source?.isStream && !!source?.audio && !silenced && !root.sinkSilenced
+            readonly property bool eligible: root.enabled && modelData.state === PwLinkState.Active && source?.isStream && !!source?.audio && !silenced && !root.sinkSilenced && !Logic.isMechvibesStream(source.properties)
             readonly property PwNodePeakMonitor meter: PwNodePeakMonitor {
                 node: watcher.source
                 enabled: watcher.eligible
@@ -48,6 +50,7 @@ Singleton {
         const current = [];
         const silenced = [];
         const now = Date.now();
+        let peak = 0;
         for (let i = 0; i < monitors.count; ++i) {
             const monitor = monitors.objectAt(i);
             const source = monitor?.source;
@@ -55,6 +58,12 @@ Singleton {
             monitor.until = Logic.audibleUntil(monitor.until, monitor.meter.peak, monitor.eligible, now);
             const properties = source.properties;
             const key = Logic.streamKey(properties);
+            if (Logic.isMechvibesStream(properties)) {
+                silenced.push(key);
+                continue;
+            }
+            if (monitor.eligible && Number.isFinite(monitor.meter.peak))
+                peak = Math.max(peak, monitor.meter.peak);
             if (monitor.silenced) silenced.push(key);
             // The peak monitor can't hear blind streams, so trust a matching MPRIS player that is playing.
             const heard = monitor.until > now || (monitor.blind && monitor.eligible && Players.list.some(p => Logic.matchesPlayer(p, properties)));
@@ -63,10 +72,11 @@ Singleton {
         // A seek makes the browser drop and recreate its stream; carry it across the gap instead of blinking.
         const carried = Logic.carryOver(held, current, silenced, sinkSilenced, now);
         held = carried.held;
+        playbackPeak = peak;
         // Refresh metadata as well as activity, but avoid notifying every 100 ms.
         if (JSON.stringify(carried.streams) !== JSON.stringify(audibleStreams)) audibleStreams = carried.streams;
     }
-    onEnabledChanged: if (!enabled) { audibleStreams = []; held = {}; }
+    onEnabledChanged: if (!enabled) { audibleStreams = []; held = {}; playbackPeak = 0; }
     Timer { interval: 100; repeat: true; running: root.enabled; onTriggered: root.sample() }
     IpcHandler {
         target: "islandAudio"

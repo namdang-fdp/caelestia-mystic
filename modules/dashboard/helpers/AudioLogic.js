@@ -15,6 +15,12 @@ function streamKey(properties) {
     return String(properties["application.process.id"] || properties["application.process.binary"] || properties["application.name"] || properties["node.name"] || "");
 }
 
+function isMechvibesStream(properties) {
+    return /^alsa_playback\.mechvibes(?:\.\d+)?$/i.test(properties["node.name"] || "")
+        || /^mechvibes$/i.test(properties["application.process.binary"] || "")
+        || /^(?:mechvibes|pipewire alsa \[mechvibes\])$/i.test(properties["application.name"] || "");
+}
+
 // `held` maps key -> { stream, until }. `current` lists the streams audible this tick as { key, stream }.
 // A stream that vanished keeps counting for CARRY_MS unless it was deliberately silenced (mute or zero volume,
 // listed in `silenced`) or the whole output was (`clearAll`).

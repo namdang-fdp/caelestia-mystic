@@ -40,6 +40,15 @@ test('streams are keyed per app, not per node', () => {
     assert.equal(logic.streamKey({}), '');
 });
 
+test('only Mechvibes playback identities are excluded from Island activity', () => {
+    assert.equal(logic.isMechvibesStream({'node.name': 'alsa_playback.mechvibes'}), true);
+    assert.equal(logic.isMechvibesStream({'node.name': 'alsa_playback.mechvibes.2'}), true);
+    assert.equal(logic.isMechvibesStream({'application.name': 'PipeWire ALSA [mechvibes]'}), true);
+    assert.equal(logic.isMechvibesStream({'application.process.binary': 'mechvibes'}), true);
+    assert.equal(logic.isMechvibesStream({'application.name': 'Zen', 'media.name': 'Mechvibes - Keyboard sounds'}), false);
+    assert.equal(logic.isMechvibesStream({'node.name': 'alsa_playback.other', 'media.name': 'ALSA Playback'}), false);
+});
+
 test('a stream that vanishes (browser seek) is carried across the gap, then expires', () => {
     const stream = {label: 'Zen', properties: {}};
     const first = logic.carryOver({}, [{key: 'zen', stream}], [], false, 10000);
