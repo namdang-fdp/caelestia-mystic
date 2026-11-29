@@ -11,6 +11,8 @@ Item {
     property bool critical
     readonly property real ear: Math.max(0, Math.min(radius * .7, height - radius, 22))
     readonly property real corner: Math.min(radius, width / 2, height)
+    readonly property color bodyColour: IslandTools.glass ? IslandTheme.palette.glass : IslandTheme.palette.m3surfaceContainer
+    readonly property color topColour: IslandTools.glass ? IslandTheme.palette.glass : "#1b1b1e"
 
     RectangularShadow {
         anchors.fill: parent
@@ -24,9 +26,16 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: IslandTools.glass ? IslandTheme.palette.glass : IslandTheme.palette.m3surfaceContainer
-            strokeColor: root.critical ? Qt.alpha(IslandTheme.palette.m3error, .55) : IslandTools.glass ? "#2effffff" : "#1cffffff"
-            strokeWidth: 1
+            // Light from above: the body is a touch lighter at the top and settles to the surface colour.
+            // The gradient lives in the shape itself so it follows the ears and corners exactly.
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0
+                x2: 0; y2: Math.min(root.height, 110)
+                GradientStop { position: 0; color: root.topColour }
+                GradientStop { position: 1; color: root.bodyColour }
+            }
+            strokeColor: root.critical ? Qt.alpha(IslandTheme.palette.m3error, .55) : IslandTools.glass ? "#2effffff" : "transparent"
+            strokeWidth: root.critical || IslandTools.glass ? 1 : 0
             startX: -root.ear; startY: 0
             PathLine { x: root.width + root.ear; y: 0 }
             PathArc { x: root.width; y: root.ear; radiusX: root.ear; radiusY: root.ear; direction: PathArc.Counterclockwise }
@@ -37,17 +46,18 @@ Item {
             PathLine { x: 0; y: root.ear }
             PathArc { x: -root.ear; y: 0; radiusX: root.ear; radiusY: root.ear; direction: PathArc.Counterclockwise }
         }
-    }
-    // A little light from above gives the black body depth against dark wallpapers.
-    Rectangle {
-        anchors.fill: parent
-        visible: !IslandTools.glass
-        radius: root.corner
-        topLeftRadius: 0
-        topRightRadius: 0
-        gradient: Gradient {
-            GradientStop { position: 0; color: "#0fffffff" }
-            GradientStop { position: 0.45; color: "transparent" }
+        // A hairline along the sides and bottom only: the top edge sits on the screen edge and the ears
+        // blend into it, so stroking them would draw a bright line across the top.
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: IslandTools.glass || root.critical ? "transparent" : "#1cffffff"
+            strokeWidth: 1
+            startX: root.width; startY: root.ear
+            PathLine { x: root.width; y: root.height - root.corner }
+            PathArc { x: root.width - root.corner; y: root.height; radiusX: root.corner; radiusY: root.corner }
+            PathLine { x: root.corner; y: root.height }
+            PathArc { x: 0; y: root.height - root.corner; radiusX: root.corner; radiusY: root.corner }
+            PathLine { x: 0; y: root.ear }
         }
     }
 }
