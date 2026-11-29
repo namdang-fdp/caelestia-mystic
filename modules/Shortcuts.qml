@@ -13,6 +13,41 @@ Scope {
     property bool launcherInterrupted
     readonly property bool hasFullscreen: Hypr.focusedWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false
 
+    // Alt+Tab: Hyprland binds Tab, Shift+Tab, Alt+` and the release of Alt (see keybinds.lua).
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "switcherNext"
+        description: "Alt+Tab: next app"
+        onPressed: Switcher.tab(1)
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "switcherPrev"
+        description: "Alt+Shift+Tab: previous app"
+        onPressed: Switcher.tab(-1)
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "switcherWindow"
+        description: "Alt+`: next window of the app"
+        onPressed: Switcher.nextWindow(1)
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "switcherRelease"
+        description: "Alt released: finish the switch"
+        // A bind with the release flag reports `released`; `pressed` covers direct dispatches.
+        onPressed: Switcher.release()
+        onReleased: Switcher.release()
+    }
+
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
