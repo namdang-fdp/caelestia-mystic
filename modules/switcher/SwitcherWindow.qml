@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs.components
 import qs.components.containers
 import qs.services
 
@@ -15,6 +16,7 @@ StyledWindow {
     readonly property bool shown: Switcher.open && Hypr.focusedMonitor?.name === screen.name
     // A spring, so it opens with a little life and closes without lingering.
     property real progress: shown ? 1 : 0
+    property real fade: shown ? 1 : 0
     readonly property real tile: 56
     readonly property real gap: 6
     readonly property real barPad: 10
@@ -25,7 +27,7 @@ StyledWindow {
     readonly property color edge: "#2effffff"
 
     name: "switcher"
-    visible: shown || progress > 0.01
+    visible: shown || (IslandTools.reduceMotion ? fade : progress) > 0.01
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -33,12 +35,14 @@ StyledWindow {
     implicitHeight: previewHeight + 10 + tile + barPad * 2 + 40
 
     Behavior on progress {
+        enabled: !IslandTools.reduceMotion
         SpringAnimation {
             spring: 4
             damping: root.shown ? 0.5 : 0.8
             epsilon: 0.004
         }
     }
+    Behavior on fade { enabled: IslandTools.reduceMotion; NumberAnimation { duration: 100 } }
 
     onShownChanged: if (shown) keys.forceActiveFocus()
 
@@ -67,8 +71,8 @@ StyledWindow {
             anchors.centerIn: parent
             width: Math.max(root.barWidth, 300)
             height: root.previewHeight + 10 + bar.height
-            opacity: Math.min(1, root.progress * 1.4)
-            scale: 0.95 + 0.05 * Math.min(1.15, root.progress)
+            opacity: IslandTools.reduceMotion ? root.fade : Math.min(1, root.progress * 1.4)
+            scale: IslandTools.reduceMotion ? 1 : 0.95 + 0.05 * Math.min(1.15, root.progress)
             transformOrigin: Item.Center
 
             // Live preview of the selected window, centred above the bar.
@@ -86,13 +90,14 @@ StyledWindow {
                 height: root.previewHeight
                 visible: !!win
 
-                Rectangle {
+                GlassPanel {
                     id: card
                     anchors.fill: parent
                     radius: 20
-                    color: root.material
-                    border.width: 1
-                    border.color: root.edge
+                    lightGlass: false
+                    glassDensity: 0.08
+                    solidColor: root.material
+                    solidBorder: root.edge
 
                     Row {
                         id: header
@@ -100,11 +105,11 @@ StyledWindow {
                         width: parent.width - 24
                         height: 20
                         spacing: 7
-                        Image {
+                        AppIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 16; height: 16
-                            source: Switcher.selectedApp?.icon ?? ""
-                            sourceSize: Qt.size(32, 32)
+                            name: Switcher.selectedApp?.icon ?? ""
+                            compact: true
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -160,12 +165,12 @@ StyledWindow {
                 width: root.barWidth
                 height: root.tile + root.barPad * 2
 
-                Rectangle {
+                GlassPanel {
                     anchors.fill: parent
                     radius: 24
-                    color: root.material
-                    border.width: 1
-                    border.color: root.edge
+                    lightGlass: false
+                    solidColor: root.material
+                    solidBorder: root.edge
                 }
                 Row {
                     anchors.centerIn: parent
@@ -188,12 +193,11 @@ StyledWindow {
                                 border.color: "#40ffffff"
                                 Behavior on color { ColorAnimation { duration: 90 } }
                             }
-                            Image {
+                            AppIcon {
                                 anchors.centerIn: parent
                                 width: 40; height: 40
-                                source: slot.modelData.icon
-                                sourceSize: Qt.size(96, 96)
-                                scale: slot.selected ? 1.06 : 1
+                                name: slot.modelData.icon
+                                scale: slot.selected && !IslandTools.reduceMotion ? 1.06 : 1
                                 Behavior on scale { SpringAnimation { spring: 5; damping: 0.5; epsilon: 0.002 } }
                             }
                             Rectangle {

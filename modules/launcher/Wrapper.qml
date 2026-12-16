@@ -5,6 +5,7 @@ import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.modules.launcher.services
+import qs.services
 
 Item {
     id: root
@@ -41,6 +42,16 @@ Item {
 
     Behavior on offsetScale {
         Anim {}
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: ShellGlass.enabled && root.visible
+        sourceComponent: GlassSurface {
+            radius: Tokens.rounding.extraLarge
+            material: ShellGlass.Frosted
+            light: Colours.light
+        }
     }
 
     Loader {

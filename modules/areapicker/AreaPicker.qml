@@ -13,7 +13,14 @@ Scope {
 
         property bool freeze
         property bool closing
-        property bool clipboardOnly
+        property string outputMode
+
+        function openPicker(freeze: bool, outputMode: string): void {
+            root.freeze = freeze;
+            root.closing = false;
+            root.outputMode = outputMode;
+            root.activeAsync = true;
+        }
 
         Variants {
             model: Screens.screens
@@ -49,31 +56,19 @@ Scope {
 
     IpcHandler {
         function open(): void {
-            root.freeze = false;
-            root.closing = false;
-            root.clipboardOnly = false;
-            root.activeAsync = true;
+            root.openPicker(false, "swappy");
         }
 
         function openFreeze(): void {
-            root.freeze = true;
-            root.closing = false;
-            root.clipboardOnly = false;
-            root.activeAsync = true;
+            root.openPicker(true, "swappy");
         }
 
         function openClip(): void {
-            root.freeze = false;
-            root.closing = false;
-            root.clipboardOnly = true;
-            root.activeAsync = true;
+            root.openPicker(false, "clipboard");
         }
 
         function openFreezeClip(): void {
-            root.freeze = true;
-            root.closing = false;
-            root.clipboardOnly = true;
-            root.activeAsync = true;
+            root.openPicker(true, "clipboard");
         }
 
         target: "picker"
@@ -84,12 +79,7 @@ Scope {
         // qmllint enable unresolved-type
         name: "screenshot"
         description: "Open screenshot tool"
-        onPressed: {
-            root.freeze = false;
-            root.closing = false;
-            root.clipboardOnly = false;
-            root.activeAsync = true;
-        }
+        onPressed: root.openPicker(false, "swappy")
     }
 
     // qmllint disable unresolved-type
@@ -97,12 +87,7 @@ Scope {
         // qmllint enable unresolved-type
         name: "screenshotFreeze"
         description: "Open screenshot tool (freeze mode)"
-        onPressed: {
-            root.freeze = true;
-            root.closing = false;
-            root.clipboardOnly = false;
-            root.activeAsync = true;
-        }
+        onPressed: root.openPicker(true, "swappy")
     }
 
     // qmllint disable unresolved-type
@@ -110,12 +95,7 @@ Scope {
         // qmllint enable unresolved-type
         name: "screenshotClip"
         description: "Open screenshot tool (clipboard)"
-        onPressed: {
-            root.freeze = false;
-            root.closing = false;
-            root.clipboardOnly = true;
-            root.activeAsync = true;
-        }
+        onPressed: root.openPicker(false, "clipboard")
     }
 
     // qmllint disable unresolved-type
@@ -123,11 +103,14 @@ Scope {
         // qmllint enable unresolved-type
         name: "screenshotFreezeClip"
         description: "Open screenshot tool (freeze mode, clipboard)"
-        onPressed: {
-            root.freeze = true;
-            root.closing = false;
-            root.clipboardOnly = true;
-            root.activeAsync = true;
-        }
+        onPressed: root.openPicker(true, "clipboard")
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "screenshotAnnotate"
+        description: "Capture a frozen region and open it in Satty"
+        onPressed: root.openPicker(true, "satty")
     }
 }

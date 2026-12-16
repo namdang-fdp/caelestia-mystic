@@ -25,7 +25,7 @@ Singleton {
             id: win
             property int initialPage: 0
 
-            color: Colours.tPalette.m3surface
+            color: ShellGlass.enabled ? "transparent" : Colours.tPalette.m3surface
             surfaceFormat.opaque: false
 
             onVisibleChanged: {
@@ -43,6 +43,16 @@ Singleton {
             contentItem.Tokens.screen: screen.name
 
             title: qsTr("Nexus — %1").arg(PageRegistry.pages[nexus.nState.currentPageIdx].label)
+
+            Loader {
+                anchors.fill: parent
+                active: ShellGlass.enabled
+                sourceComponent: GlassSurface {
+                    radius: Tokens.rounding.large
+                    material: ShellGlass.Frosted
+                    light: Colours.light
+                }
+            }
 
             Nexus {
                 id: nexus

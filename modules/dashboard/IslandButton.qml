@@ -29,22 +29,33 @@ T.Button {
         border.color: IslandTheme.palette.m3secondary
         Behavior on color { ColorAnimation { duration: 140 * Tokens.anim.durations.scale } }
     }
-    contentItem: Row {
-        spacing: root.iconName && root.text ? 6 : 0
-        MaterialIcon {
+    contentItem: Item {
+        implicitWidth: content.implicitWidth
+        implicitHeight: content.implicitHeight
+
+        Row {
+            id: content
+            x: root.text ? 0 : (parent.width - width) / 2
             anchors.verticalCenter: parent.verticalCenter
-            visible: !!root.iconName
-            text: root.iconName
-            color: root.accent ? root.accentText : root.checked ? IslandTheme.palette.m3onSurface : IslandTheme.palette.m3onSurfaceVariant
-            fontStyle: Tokens.font.icon.small
-            opacity: root.enabled ? 1 : 0.4
-        }
-        IslandText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.text
-            color: root.accent ? root.accentText : root.checked ? IslandTheme.palette.m3onSurface : IslandTheme.palette.m3onSurfaceVariant
-            islandFont: Tokens.font.label.medium
-            opacity: root.enabled ? 1 : 0.4
+            spacing: root.iconName && root.text ? 6 : 0
+
+            SystemIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !!root.iconName
+                symbol: root.iconName
+                fill: root.checked || root.accent ? 1 : 0
+                color: root.accent ? root.accentText : root.checked ? IslandTheme.palette.m3onSurface : IslandTheme.palette.m3onSurfaceVariant
+                fontStyle: Tokens.font.icon.small
+                opacity: root.enabled ? 1 : 0.4
+            }
+            IslandText {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !!root.text
+                text: root.text
+                color: root.accent ? root.accentText : root.checked ? IslandTheme.palette.m3onSurface : IslandTheme.palette.m3onSurfaceVariant
+                islandFont: Tokens.font.label.medium
+                opacity: root.enabled ? 1 : 0.4
+            }
         }
     }
 }

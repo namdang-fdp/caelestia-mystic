@@ -25,6 +25,7 @@ Singleton {
     readonly property M3Palette preview: M3Palette {}
     readonly property Transparency transparency: Transparency {}
     readonly property alias wallLuminance: analyser.luminance
+    readonly property bool glassEnabled: ShellGlass.enabled
 
     property bool cooldownPending
     property real lastBaseTransparency
@@ -85,17 +86,26 @@ Singleton {
     }
 
     function reloadHyprRules(): void {
-        let rule, trEnabled;
-        if (Hypr.usingLua) {
-            rule = `eval hl.layer_rule({ match = { namespace = "caelestia-drawers" }, %1 = %2 })`;
-            trEnabled = transparency.enabled;
-        } else {
-            rule = "keyword layerrule %1 %2, match:namespace caelestia-drawers";
-            trEnabled = transparency.enabled ? 1 : 0;
+        const ignoreAlpha = glassEnabled ? ShellGlass.alphaCutoff : Math.max(0, transparency.base - 0.03);
+        const blur = glassEnabled || transparency.enabled;
+        const surfaces = [
+            ["drawers", blur, ignoreAlpha], ["dock", blur, ignoreAlpha],
+            ["switcher", true, glassEnabled ? ignoreAlpha : 0.3],
+            ["monitor-profiles", glassEnabled, ignoreAlpha], ["desktop-lyrics", glassEnabled, ignoreAlpha],
+            ["spotlight", glassEnabled, ignoreAlpha]
+        ];
+        const commands = [];
+        for (const [surface, enabled, alpha] of surfaces) {
+            if (Hypr.usingLua) {
+                commands.push(`eval hl.layer_rule({ match = { namespace = "caelestia-${surface}" }, blur = ${enabled}, ignore_alpha = ${alpha} })`);
+            } else {
+                commands.push(`keyword layerrule blur ${enabled ? 1 : 0}, match:namespace caelestia-${surface}`,
+                    `keyword layerrule ignore_alpha ${alpha}, match:namespace caelestia-${surface}`);
+            }
         }
-        const ignoreAlpha = Math.max(0, transparency.base - 0.03);
-        const dockRule = rule.replace("caelestia-drawers", "caelestia-dock");
-        Hypr.extras.batchMessage([rule.arg("blur").arg(trEnabled), rule.arg("ignore_alpha").arg(ignoreAlpha), dockRule.arg("blur").arg(trEnabled), dockRule.arg("ignore_alpha").arg(ignoreAlpha)]);
+        if (Hypr.usingLua)
+            commands.push(`eval if caelestia_set_shell_glass then caelestia_set_shell_glass(${glassEnabled}) end`);
+        Hypr.extras.batchMessage(commands);
     }
 
     function requestReloadHyprRules(): void {
@@ -108,6 +118,7 @@ Singleton {
     }
 
     Component.onCompleted: root.requestReloadHyprRules()
+    onGlassEnabledChanged: root.requestReloadHyprRules()
 
     Connections {
         function onConfigReloaded(): void {

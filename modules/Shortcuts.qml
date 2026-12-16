@@ -160,6 +160,12 @@ Scope {
         }
     }
 
+    CustomShortcut {
+        name: "islandShelf"
+        description: "Toggle Island file shelf"
+        onPressed: root.toggleIsland("shelf")
+    }
+
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
@@ -202,19 +208,32 @@ Scope {
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
+        name: "resources"
+        description: "Toggle the system timeline (resources, keep awake, recorder, quick toggles)"
+        onPressed: root.toggleResources()
+    }
+
+    // The old utilities drawer now lives inside the resources drawer.
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
         name: "utilities"
-        description: "Toggle utilities"
-        onPressed: {
-            if (root.hasFullscreen)
-                return;
-            const screenState = ShellState.forActive();
-            screenState.utilities = !screenState.utilities;
-        }
+        description: "Toggle the system timeline (was utilities)"
+        onPressed: root.toggleResources()
+    }
+
+    function toggleResources(): void {
+        if (root.hasFullscreen)
+            return;
+        const screenState = ShellState.forActive();
+        if (screenState)
+            screenState.resources = !screenState.resources;
     }
 
     IpcHandler {
         function toggle(drawer: string): void {
             if (drawer === "dynamicIsland") drawer = "dashboard";
+            if (drawer === "utilities") drawer = "resources";
             if (["session", "sidebar", "osd"].includes(drawer)) {
                 root.toggleIsland(drawer === "session" ? "power" : drawer === "sidebar" ? "notifications" : "controls");
                 return;

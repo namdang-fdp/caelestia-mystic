@@ -62,6 +62,7 @@ Item {
     }
 
     RectangularShadow {
+        visible: !ShellGlass.enabled
         anchors.fill: card
         radius: card.radius
         blur: 34
@@ -70,19 +71,21 @@ Item {
         color: Qt.alpha("black", 0.5)
     }
 
-    Rectangle {
+    GlassPanel {
         id: card
 
         anchors.fill: parent
         anchors.leftMargin: root.margin
         radius: ResourcesTheme.radius
-        color: ResourcesTheme.glass
-        border.width: 1
-        border.color: ResourcesTheme.border
+        lightGlass: false
+        glassDensity: 0.12
+        solidColor: ResourcesTheme.glass
+        solidBorder: ResourcesTheme.border
 
         // Light from above: a soft highlight that fades out over the top third.
         Rectangle {
             anchors.fill: parent
+            visible: !ShellGlass.enabled
             radius: parent.radius
             gradient: Gradient {
                 GradientStop {

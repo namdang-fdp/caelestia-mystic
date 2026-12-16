@@ -3,36 +3,40 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Fixed dark macOS palette for the resources drawer. Deliberately not derived from the
-// wallpaper (Colours) so contrast never drifts.
+// Monochrome, caelestia-style: every surface and label is a tone of the wallpaper palette, and
+// the single accent (m3primary) marks only what is on. Warm/hot stay semantic.
 Singleton {
+    readonly property var p: Colours.palette
+
     // Surfaces
-    readonly property color surface: "#0A0A0A"
-    readonly property color card: Qt.rgba(1, 1, 1, 0.07)
-    readonly property color track: Qt.rgba(1, 1, 1, 0.10)
-    readonly property color hover: Qt.rgba(1, 1, 1, 0.06)
-    readonly property color border: Qt.rgba(1, 1, 1, 0.18)
-    readonly property color separator: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color surface: p.m3surface
+    readonly property color card: Qt.alpha(p.m3surfaceContainerHigh, 0.72)
+    readonly property color track: p.m3surfaceContainerHighest
+    readonly property color hover: Qt.alpha(p.m3onSurface, 0.06)
+    readonly property color border: Qt.alpha(p.m3outlineVariant, 0.6)
+    readonly property color separator: Qt.alpha(p.m3outlineVariant, 0.5)
 
-    // Glass panel: a translucent dark fill, a lit edge and a soft top highlight. The backdrop blur comes
-    // from a Hyprland layer rule for the caelestia-drawers namespace (ignore_alpha 0.55, so the card at
-    // this alpha blurs but its soft shadow does not). Without that rule, raise glassAlpha to ~0.8.
-    readonly property real glassAlpha: 0.66
-    readonly property color glass: Qt.rgba(16 / 255, 16 / 255, 22 / 255, glassAlpha)
-    readonly property color glassHighlight: Qt.rgba(1, 1, 1, 0.07)
+    // Glass panel fill (the backdrop blur comes from the caelestia-drawers Hyprland layer rule).
+    readonly property real glassAlpha: 0.78
+    readonly property color glass: Qt.alpha(p.m3surface, glassAlpha)
+    readonly property color glassHighlight: Qt.alpha(p.m3onSurface, 0.04)
 
-    // Labels (macOS secondary/tertiary are the same colour at lower alpha)
-    readonly property color text: "#FFFFFF"
-    readonly property color textDim: Qt.rgba(235 / 255, 235 / 255, 245 / 255, 0.6)
-    readonly property color textTertiary: Qt.rgba(235 / 255, 235 / 255, 245 / 255, 0.3)
+    // Labels
+    readonly property color text: p.m3onSurface
+    readonly property color textDim: p.m3onSurfaceVariant
+    readonly property color textTertiary: p.m3outline
 
-    // System colours
-    readonly property color blue: "#0A84FF"
-    readonly property color ok: "#30D158"
+    // The one accent and its ink
+    readonly property color accent: p.m3primary
+    readonly property color onAccent: p.m3onPrimary
+
+    // Legacy tints, folded into the palette so older tabs stay monochrome
+    readonly property color blue: p.m3primary
+    readonly property color ok: p.m3onSurfaceVariant
     readonly property color warm: "#FF9F0A"
-    readonly property color hot: "#FF453A"
-    readonly property color purple: "#BF5AF2"
-    readonly property color teal: "#64D2FF"
+    readonly property color hot: p.m3error
+    readonly property color purple: p.m3tertiary
+    readonly property color teal: p.m3secondary
 
     // Colour for a ResourceLogic.severity() level.
     function tone(level: string): color {

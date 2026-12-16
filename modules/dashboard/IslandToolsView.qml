@@ -279,8 +279,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 10
                 MaterialIcon { text: "blur_on"; color: IslandTheme.palette.teal; fontStyle: Tokens.font.icon.small }
-                IslandText { Layout.fillWidth: true; text: qsTr("Liquid Glass island"); font.pixelSize: 13 }
-                IslandSwitch { checked: IslandTools.glass; Accessible.name: qsTr("Liquid Glass island"); onClicked: IslandTools.setGlass(!IslandTools.glass) }
+                IslandText { Layout.fillWidth: true; text: qsTr("Liquid Glass"); font.pixelSize: 13 }
+                IslandSwitch { checked: ShellGlass.enabled; Accessible.name: qsTr("Liquid Glass theme"); onClicked: IslandTools.setGlass(!ShellGlass.enabled) }
             }
             RowLayout {
                 Layout.fillWidth: true

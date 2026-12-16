@@ -15,6 +15,8 @@ CustomMouseArea {
     required property bool fullscreen
     property point dragStart
     property bool utilitiesShortcutActive
+    // Opened from the keyboard: stay open until the pointer has been in and left again.
+    property bool resourcesShortcutActive
     function withinPanelWidth(panel: Item, x: real): bool {
         const left = borderThickness + panel.x;
         return x >= left - Config.border.rounding && x <= left + panel.width + Config.border.rounding;
@@ -23,9 +25,9 @@ CustomMouseArea {
         const h = panel.height * (1 - (panel.offsetScale ?? 0));
         return y > height - Math.max(Config.border.minThickness, borderThickness + h) - (corner ? Config.border.rounding : 0) && withinPanelWidth(panel, x);
     }
+    // The utilities drawer was folded into the resources drawer, so its corner no longer opens it.
     function inUtilitiesArea(x: real, y: real): bool {
-        const corner = x >= width - panels.utilities.activationWidth && y >= height - panels.utilities.activationHeight;
-        return Config.utilities.enabled && (corner || panels.utilities.visible && inBottomPanel(panels.utilities, x, y, true));
+        return false;
     }
     function inResourcesArea(x: real, y: real): bool {
         const p = panels.resources;
@@ -36,6 +38,10 @@ CustomMouseArea {
         if (fullscreen) return;
         const show = inResourcesArea(mouseX, mouseY);
         if (!show) resourcesEnterTimer.stop();
+        if (resourcesShortcutActive) {
+            if (show) resourcesShortcutActive = false;
+            return;
+        }
         if (show) {
             resourcesLeaveTimer.stop();
             if (!screenState.resources && !resourcesEnterTimer.running) resourcesEnterTimer.start();
@@ -52,7 +58,7 @@ CustomMouseArea {
         id: resourcesLeaveTimer
         interval: 250
         onTriggered: {
-            if (!(root.containsMouse && root.inResourcesArea(root.mouseX, root.mouseY))) root.screenState.resources = false;
+            if (!root.resourcesShortcutActive && !(root.containsMouse && root.inResourcesArea(root.mouseX, root.mouseY))) root.screenState.resources = false;
         }
     }
     function updateUtilitiesHover(): void {
@@ -91,7 +97,7 @@ CustomMouseArea {
     onContainsMouseChanged: {
         if (!containsMouse) {
             resourcesEnterTimer.stop();
-            resourcesLeaveTimer.restart();
+            if (!resourcesShortcutActive) resourcesLeaveTimer.restart();
             utilitiesEnterTimer.stop();
             if (!utilitiesShortcutActive) utilitiesLeaveTimer.restart();
         }
@@ -109,6 +115,10 @@ CustomMouseArea {
     }
     Connections {
         target: root.screenState
+        function onResourcesChanged(): void {
+            root.resourcesShortcutActive = root.screenState.resources && !root.inResourcesArea(root.mouseX, root.mouseY);
+            if (!root.screenState.resources) resourcesLeaveTimer.stop();
+        }
         function onUtilitiesChanged(): void {
             root.utilitiesShortcutActive = root.screenState.utilities && !root.inUtilitiesArea(root.mouseX, root.mouseY);
             if (!root.screenState.utilities) utilitiesLeaveTimer.stop();

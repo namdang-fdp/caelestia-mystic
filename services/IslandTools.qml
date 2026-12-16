@@ -32,6 +32,8 @@ Singleton {
     function setAgentNotch(on: bool): void { if (loaded) adapter.agentNotch = on; }
     readonly property bool glass: adapter.glass
     function setGlass(on: bool): void { if (loaded) adapter.glass = on; }
+    readonly property bool reduceMotion: adapter.reduceMotion
+    function setReduceMotion(on: bool): void { if (loaded) adapter.reduceMotion = on; }
     readonly property int openTodos: Logic.openCount(adapter.todos)
 
     // Long enough for pasted documents; the editor enforces the same limit itself.
@@ -132,6 +134,7 @@ Singleton {
             property int petKind: 0
             property bool agentNotch: true
             property bool glass
+            property bool reduceMotion
             property var musicExtras: ["back15", "fwd15", "shuffle", "loop"]
         }
     }

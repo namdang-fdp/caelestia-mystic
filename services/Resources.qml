@@ -17,6 +17,8 @@ Singleton {
     property var groups: []
     property var claude: []
     property bool ready
+    // name -> recent RAM (kB) of that app, one point per poll; feeds the per-app sparklines.
+    property var trend: ({})
 
     function refresh(): void {
         if (!process.running) process.running = true;
@@ -31,6 +33,10 @@ Singleton {
                     const data = JSON.parse(text);
                     root.system = data.system;
                     root.groups = data.groups;
+                    const next = {};
+                    for (const g of data.groups)
+                        next[g.name] = (root.trend[g.name] || []).concat([g.ram_kb]).slice(-30);
+                    root.trend = next;
                     root.claude = data.claude;
                     root.ready = true;
                 } catch (_) {}

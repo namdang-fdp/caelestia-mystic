@@ -111,7 +111,7 @@ Item {
     }
 
     // Now playing.
-    Rectangle {
+    GlassPanel {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: clock.bottom
         anchors.topMargin: 36 * root.s
@@ -119,9 +119,9 @@ Item {
         width: 380 * root.s
         height: 88 * root.s
         radius: 26 * root.s
-        color: Qt.alpha("black", .32)
-        border.width: 1
-        border.color: Qt.alpha("white", .08)
+        lightGlass: false
+        solidColor: Qt.alpha("black", .32)
+        solidBorder: Qt.alpha("white", .08)
         RowLayout {
             anchors.fill: parent
             anchors.margins: 12 * root.s
@@ -182,15 +182,22 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: 260 * root.s
             implicitHeight: 40 * root.s
-            Rectangle {
+            GlassPanel {
                 id: pill
                 width: parent.width; height: parent.height
                 radius: height / 2
-                color: Qt.alpha("white", root.pam.buffer ? .22 : .16)
-                border.width: 1
-                border.color: message.error ? Qt.alpha(IslandTheme.palette.m3error, .7) : Qt.alpha("white", .12)
-                Behavior on color { ColorAnimation { duration: 150 } }
-                Behavior on border.color { ColorAnimation { duration: 200 } }
+                lightGlass: false
+                glassDensity: root.pam.buffer ? 0.06 : 0
+                solidColor: Qt.alpha("white", root.pam.buffer ? .22 : .16)
+                solidBorder: message.error ? Qt.alpha(IslandTheme.palette.m3error, .7) : Qt.alpha("white", .12)
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: ShellGlass.enabled && message.error
+                    radius: pill.radius
+                    color: "transparent"
+                    border.color: IslandTheme.palette.m3error
+                }
 
                 IslandText {
                     anchors.centerIn: parent

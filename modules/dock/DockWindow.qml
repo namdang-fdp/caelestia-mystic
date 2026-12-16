@@ -81,7 +81,7 @@ StyledWindow {
 
     // Magnification
     property real pointerX: -1
-    property real magFactor: hover.hovered && DockConfig.magnify && !menuOpen && !dragging ? 1 : 0
+    property real magFactor: hover.hovered && DockConfig.magnify && !IslandTools.reduceMotion && !menuOpen && !dragging ? 1 : 0
 
     // Visibility
     property bool revealed
@@ -367,6 +367,7 @@ StyledWindow {
             }
 
             RectangularShadow {
+                visible: !ShellGlass.enabled
                 anchors.fill: bg
                 radius: bg.radius
                 blur: 24
@@ -375,7 +376,7 @@ StyledWindow {
                 color: Qt.alpha(Colours.palette.m3shadow, 0.35)
             }
 
-            StyledRect {
+            GlassPanel {
                 id: bg
 
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -385,9 +386,8 @@ StyledWindow {
                 implicitWidth: row.width + root.pad * 2 - root.gap
                 implicitHeight: root.bgHeight
                 radius: Math.round(root.bgHeight * 0.32)
-                color: Colours.tPalette.m3surface
-                border.width: 1
-                border.color: Qt.alpha(Colours.palette.m3outlineVariant, Colours.light ? 0.6 : 0.45)
+                material: ShellGlass.Clear
+                solidBorder: Qt.alpha(Colours.palette.m3outlineVariant, Colours.light ? 0.6 : 0.45)
             }
 
             Row {

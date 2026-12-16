@@ -72,11 +72,14 @@ MouseArea {
     }
 
     function save(): void {
+        const outputMode = root.loader.outputMode;
         const tmpfile = Qt.resolvedUrl(`/tmp/caelestia-picker-${Quickshell.processId}-${Date.now()}.png`);
         CUtils.saveItem(screencopy, tmpfile, Qt.rect(Math.ceil(rsx), Math.ceil(rsy), Math.floor(sw), Math.floor(sh)), path => {
-            if (root.loader.clipboardOnly) {
+            if (outputMode === "clipboard") {
                 Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < " + path]);
                 Quickshell.execDetached(["notify-send", "-a", "caelestia-cli", "-i", path, "Screenshot taken", "Screenshot copied to clipboard"]);
+            } else if (outputMode === "satty") {
+                Quickshell.execDetached(["sh", "-c", 'exec 3< "$1" || exit; unlink "$1"; PATH="$HOME/.local/bin:$PATH" exec satty --filename - <&3 3<&-', "satty", path]);
             } else {
                 Quickshell.execDetached(["swappy", "-f", path]);
             }
@@ -226,7 +229,7 @@ MouseArea {
         id: overlay
 
         anchors.fill: parent
-        color: Colours.palette.m3secondaryContainer
+        color: ShellGlass.enabled ? Qt.alpha(ShellGlass.bottom, 1) : Colours.palette.m3secondaryContainer
         opacity: 0.3
 
         layer.enabled: true
@@ -260,7 +263,7 @@ MouseArea {
         color: "transparent"
         radius: root.realRounding > 0 ? root.realRounding + root.realBorderWidth : 0
         border.width: root.realBorderWidth
-        border.color: Colours.palette.m3primary
+        border.color: ShellGlass.enabled ? ShellGlass.rimLight : Colours.palette.m3primary
 
         x: selectionRect.x - root.realBorderWidth
         y: selectionRect.y - root.realBorderWidth

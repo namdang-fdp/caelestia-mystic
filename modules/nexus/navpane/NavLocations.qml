@@ -33,7 +33,7 @@ VerticalFadeFlickable {
 
             model: PageRegistry.pages
 
-            StyledRect {
+            ColumnLayout {
                 id: item
 
                 required property var modelData
@@ -41,83 +41,58 @@ VerticalFadeFlickable {
 
                 readonly property bool isCurrentPage: index === root.nState.currentPageIdx
                 readonly property bool isCategoryStart: index === 0 || PageRegistry.pages[index - 1].category !== modelData.category
-                readonly property bool isCategoryEnd: index === list.model.length - 1 || PageRegistry.pages[index + 1].category !== modelData.category
+                readonly property string header: ({ appearance: qsTr("Look"), connectivity: qsTr("Connect"), shell: qsTr("Shell") })[modelData.category] ?? ""
 
                 Layout.fillWidth: true
-                Layout.topMargin: index !== 0 && isCategoryStart ? Tokens.spacing.medium : 0
-                implicitHeight: {
-                    const h = layout.implicitHeight + layout.anchors.margins * 2;
-                    return h % 2 === 0 ? h : h + 1;
+                Layout.topMargin: index !== 0 && isCategoryStart ? Tokens.spacing.large : 0
+                spacing: Tokens.spacing.extraSmall
+
+                // Group header: quiet, small, only at the start of a group.
+                StyledText {
+                    visible: item.isCategoryStart && item.header !== ""
+                    Layout.leftMargin: Tokens.padding.large
+                    Layout.bottomMargin: Tokens.spacing.extraSmall
+                    text: item.header
+                    color: Colours.palette.m3outline
+                    font: Tokens.font.label.medium
                 }
 
-                color: isCurrentPage ? Colours.palette.m3secondaryContainer : Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                // Monochrome pill: only the current page takes the accent.
+                StyledRect {
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+                    radius: Tokens.rounding.full
+                    color: item.isCurrentPage ? Colours.palette.m3primary : "transparent"
 
-                topLeftRadius: stateLayer.pressed ? Tokens.rounding.medium : isCurrentPage ? Tokens.rounding.extraLargeIncreased : isCategoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                topRightRadius: stateLayer.pressed ? Tokens.rounding.medium : isCurrentPage ? Tokens.rounding.extraLargeIncreased : isCategoryStart ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                bottomLeftRadius: stateLayer.pressed ? Tokens.rounding.medium : isCurrentPage ? Tokens.rounding.extraLargeIncreased : isCategoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                bottomRightRadius: stateLayer.pressed ? Tokens.rounding.medium : isCurrentPage ? Tokens.rounding.extraLargeIncreased : isCategoryEnd ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-
-                RadiusBehavior on topLeftRadius {}
-                RadiusBehavior on topRightRadius {}
-                RadiusBehavior on bottomLeftRadius {}
-                RadiusBehavior on bottomRightRadius {}
-
-                StateLayer {
-                    id: stateLayer
-
-                    anchors.fill: parent
-                    topLeftRadius: parent.topLeftRadius
-                    topRightRadius: parent.topRightRadius
-                    bottomLeftRadius: parent.bottomLeftRadius
-                    bottomRightRadius: parent.bottomRightRadius
-
-                    onClicked: root.nState.currentPageIdx = item.index
-                }
-
-                RowLayout {
-                    id: layout
-
-                    anchors.fill: parent
-                    anchors.margins: Tokens.padding.large
-                    spacing: Tokens.spacing.medium
-
-                    StyledRect {
-                        Layout.fillHeight: true
-                        Layout.topMargin: -1
-                        Layout.bottomMargin: -1
-                        implicitWidth: height
-
-                        radius: Tokens.rounding.full
-                        color: item.isCurrentPage ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
-
-                        MaterialIcon {
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: 1
-
-                            text: item.modelData.icon
-                            color: item.isCurrentPage ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
-                            fontStyle: Tokens.font.icon.builders.medium.weight(Font.Medium).build()
-                            grade: 25
-                            fill: item.modelData.noFill ? 0 : 1
-                        }
+                    Behavior on color {
+                        CAnim {}
                     }
 
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
+                    StateLayer {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: item.isCurrentPage ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                        onClicked: root.nState.currentPageIdx = item.index
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Tokens.padding.large
+                        anchors.rightMargin: Tokens.padding.large
+                        spacing: Tokens.spacing.medium
+
+                        MaterialIcon {
+                            text: item.modelData.icon
+                            color: item.isCurrentPage ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                            fontStyle: Tokens.font.icon.medium
+                            fill: item.isCurrentPage && !item.modelData.noFill ? 1 : 0
+                        }
 
                         StyledText {
                             Layout.fillWidth: true
                             text: item.modelData.label
+                            color: item.isCurrentPage ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
                             font: Tokens.font.body.medium
-                            elide: Text.ElideRight
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: item.modelData.description
-                            color: Colours.palette.m3onSurfaceVariant
-                            font: Tokens.font.label.small
                             elide: Text.ElideRight
                         }
                     }

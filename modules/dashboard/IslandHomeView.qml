@@ -152,6 +152,11 @@ ColumnLayout {
                 GradientStop { position: .7; color: "transparent" }
             }
         }
+        Loader {
+            anchors.fill: parent
+            active: ShellGlass.enabled
+            sourceComponent: GlassSurface { radius: tile.radius; paintFace: false }
+        }
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: root.pageRequested(tile.page) }
         Accessible.role: Accessible.Button

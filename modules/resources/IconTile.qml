@@ -2,7 +2,7 @@ import QtQuick
 import qs.components
 import qs.services
 
-// macOS System Settings style icon: a white glyph on a rounded square in a system colour.
+// A tinted glyph on a quiet rounded square.
 Rectangle {
     id: root
 
@@ -12,12 +12,12 @@ Rectangle {
     implicitWidth: 22
     implicitHeight: 22
     radius: ResourcesTheme.radiusControl
-    color: tint
+    color: Qt.alpha(tint, 0.16)
 
     MaterialIcon {
         anchors.centerIn: parent
         text: root.icon
-        color: "#FFFFFF"
+        color: root.tint
         fill: 0
         fontStyle.pointSize: 11
     }

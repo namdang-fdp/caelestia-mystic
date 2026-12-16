@@ -16,7 +16,9 @@ Item {
 
         onClose: root.close()
     }
-    property color blobColour: Colours.tPalette.m3surfaceContainerLow
+    property color blobColour: ShellGlass.enabled
+        ? Qt.alpha(Colours.light ? "white" : "black", 0.23)
+        : Colours.tPalette.m3surfaceContainerLow
 
     signal close
 

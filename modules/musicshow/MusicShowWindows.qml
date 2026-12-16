@@ -151,7 +151,15 @@ Scope {
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "caelestia-desktop-lyrics"
                 mask: Region {}
+                Loader {
+                    anchors.centerIn: lyric
+                    width: Math.min(lyric.width, lyric.implicitWidth) + 32
+                    height: lyric.height + 14
+                    active: ShellGlass.enabled && floating.visible
+                    sourceComponent: GlassSurface {}
+                }
                 IslandText {
+                    id: lyric
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 56 }
                     width: Math.min(parent.width - 80, 1100)
                     horizontalAlignment: Text.AlignHCenter
@@ -167,9 +175,14 @@ Scope {
     }
 
     component ShowButton: IslandButton {
+        id: button
         property bool big
         implicitWidth: big ? 72 : 48; implicitHeight: big ? 72 : 48
         leftPadding: 0; rightPadding: 0
+        background: Loader {
+            active: ShellGlass.enabled
+            sourceComponent: GlassSurface { highlighted: button.hovered || button.down; focused: button.activeFocus }
+        }
         contentItem: MaterialIcon {
             text: parent.iconName; color: "white"; fill: 1
             fontStyle: Tokens.font.icon.size(parent.big ? 52 : 30).build()

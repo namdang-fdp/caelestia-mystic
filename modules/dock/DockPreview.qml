@@ -73,7 +73,7 @@ PopupWindow {
         }
     }
 
-    StyledRect {
+    GlassPanel {
         id: bg
 
         anchors.fill: parent
@@ -81,9 +81,9 @@ PopupWindow {
         implicitHeight: row.implicitHeight + Tokens.padding.small * 2
         transformOrigin: Item.Bottom
         radius: Tokens.rounding.large
-        color: Colours.palette.m3surfaceContainer
-        border.width: 1
-        border.color: Qt.alpha(Colours.palette.m3outlineVariant, Colours.light ? 0.6 : 0.45)
+        glassDensity: 0.12
+        solidColor: Colours.palette.m3surfaceContainer
+        solidBorder: Qt.alpha(Colours.palette.m3outlineVariant, Colours.light ? 0.6 : 0.45)
 
         HoverHandler {
             id: hover

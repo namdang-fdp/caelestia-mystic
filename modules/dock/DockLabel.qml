@@ -4,7 +4,7 @@ import qs.components
 import qs.services
 
 // App name tooltip shown above the hovered icon
-StyledRect {
+GlassPanel {
     id: root
 
     required property DockWindow dock
@@ -42,9 +42,8 @@ StyledRect {
     implicitWidth: text.implicitWidth + Tokens.padding.large * 2
     implicitHeight: text.implicitHeight + Tokens.padding.small * 2
     radius: Tokens.rounding.full
-    color: Colours.tPalette.m3surface
-    border.width: 1
-    border.color: Qt.alpha(Colours.palette.m3outlineVariant, Colours.light ? 0.6 : 0.45)
+    glassDensity: 0.10
+    solidBorder: Qt.alpha(Colours.palette.m3outlineVariant, Colours.light ? 0.6 : 0.45)
 
     opacity: active ? 1 : 0
     visible: opacity > 0

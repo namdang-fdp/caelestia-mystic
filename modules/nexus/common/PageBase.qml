@@ -52,7 +52,7 @@ ColumnLayout {
             StyledText {
                 Layout.fillWidth: true
                 text: root.title
-                font: Tokens.font.title.large
+                font: ShellGlass.enabled ? Qt.font({ family: IslandTheme.fontFamily, pixelSize: 22, weight: Font.DemiBold }) : Tokens.font.title.large
                 elide: Text.ElideRight
             }
         }

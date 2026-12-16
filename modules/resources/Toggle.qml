@@ -11,7 +11,7 @@ Rectangle {
     implicitWidth: 42
     implicitHeight: 24
     radius: 12
-    color: checked ? ResourcesTheme.ok : ResourcesTheme.track
+    color: checked ? ResourcesTheme.accent : ResourcesTheme.track
 
     Behavior on color {
         ColorAnimation {
@@ -25,7 +25,7 @@ Rectangle {
         width: 20
         height: 20
         radius: 10
-        color: "#FFFFFF"
+        color: root.checked ? ResourcesTheme.onAccent : ResourcesTheme.textDim
 
         Behavior on x {
             NumberAnimation {

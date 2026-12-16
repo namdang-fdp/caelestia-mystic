@@ -33,6 +33,12 @@ test('MPRIS metadata is used only for a matching app with a real playing track',
     assert.equal(logic.matchesPlayer({desktopEntry: 'zen', trackTitle: 'Song', isPlaying: true}, stream), true);
 });
 
+test('PipeWire ALSA playback matches the exact app name inside the wrapper', () => {
+    const player = {identity: 'YT Music', desktopEntry: 'ytm-rs', trackTitle: 'Song', isPlaying: true};
+    assert.equal(logic.matchesPlayer(player, {'application.name': 'PipeWire ALSA [ytm-rs]'}), true);
+    assert.equal(logic.matchesPlayer(player, {'application.name': 'PipeWire ALSA [other-ytm-rs]'}), false);
+});
+
 test('streams are keyed per app, not per node', () => {
     assert.equal(logic.streamKey({'application.process.id': 4242, 'application.name': 'Zen'}), '4242');
     assert.equal(logic.streamKey({'application.process.binary': 'spotify', 'application.name': 'Spotify'}), 'spotify');

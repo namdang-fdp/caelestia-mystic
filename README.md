@@ -14,6 +14,8 @@ My Quickshell rice for Hyprland, built on top of the [caelestia](https://github.
   - Click opens a carousel with a floating dot island underneath: Home, Controls, Media, Timer, Agent, Shelf, Clipboard, Windows, More; turn pages with a two-finger swipe, A/D, ←/→ or the dots
   - Home brings together music, timer, battery/device levels, today's note and a contextual file shelf; Customize saves card visibility and order
   - Tools page (`dynamicIsland open tools`): notes, to-do, world clocks, box breathing, and a Focus tab with Quiet, Presenting, timed Keep awake, eye breaks and a Liquid Glass option
+  - Liquid Glass is a shell-wide theme available in Nexus under Wallpaper & style and in Island Tools → Focus. Island, Dock, launcher, switcher and other shell panels use translucent surfaces with lit edges and Hyprland backdrop blur. For live edge refraction on shell layers, load a [HyprGlass](https://github.com/hyprnux/hyprglass) build that matches Hyprland and source [`integrations/hyprland/island-glass.lua`](integrations/hyprland/island-glass.lua) from your Hyprland Lua configuration.
+  - Controls includes Focus and Now Playing. Wi-Fi and Bluetooth detail panels expand from their tiles, and horizontal touchpad swipes move carousel pages with the gesture. Nexus → Wallpaper & style also offers Reduce motion.
   - Alt+Tab app switcher (`modules/switcher`): a quick tap still focuses the next window in the workspace, holding Alt and pressing Tab again shows a bar of apps from every workspace with a live preview of the selected window; release Alt to switch, `Esc` to cancel, arrows or the mouse to pick, ``Alt+` `` for the next window of the selected app. Needs the `switcher*` global shortcuts and the Alt-release binds in `keybinds.lua`
   - Island pages are grouped in three sections, Now (home, media, timer, agent), Control (controls, windows, more) and Tools (tools, shelf, clipboard), with one set of dots per section. A second running activity (timer, music, recording) slips out as its own bubble beside the notch
   - Clipboard: `@image`/`@link`/`@code`/`@app` search, pause recording, auto-delete after 1 hour / 1 day / 7 days, Copy Stack
@@ -35,6 +37,7 @@ My Quickshell rice for Hyprland, built on top of the [caelestia](https://github.
   - Power page with keyboard shortcuts: S shutdown, R restart, L logout, H hibernate, Enter confirms
 - **Notification centre**: popups (click to open the app, images, urgent styling) and grouped history inside the island
 - **macOS-style dock**: pinned and running apps, drag to reorder, window previews, badges, plus Claude and Codex plan usage tiles
+- **Spotlight** (`caelestia shell spotlight toggle` or the `caelestia:spotlight` Hyprland global shortcut) searches installed apps and opens them. Use the arrow keys to select, `Enter` to open, and `Esc` to close.
 - **Lock screen**: clean island-style lock with blurred wallpaper, now playing, fingerprint hints and private notification count
 - **Monitor profiles**: laptop/external/dual layouts with auto mode and clamshell switching
 - **Nexus settings**: wallpaper and style, audio, panels, apps and more
