@@ -46,11 +46,11 @@ Item {
             Layout.fillWidth: true
             current: "overview"
             tabs: [
-                { id: "overview", icon: "speed", tint: ResourcesTheme.blue, label: "Overview" },
-                { id: "processes", icon: "format_list_bulleted", tint: ResourcesTheme.warm, label: "Processes" },
-                { id: "agents", icon: "auto_awesome", tint: ResourcesTheme.purple, label: "Agents" },
-                { id: "dev", icon: "terminal", tint: ResourcesTheme.ok, label: "Dev" },
-                { id: "system", icon: "memory", tint: ResourcesTheme.teal, label: "System" }
+                { id: "overview", icon: "timeline", tint: ResourcesTheme.text, label: "Now" },
+                { id: "processes", icon: "format_list_bulleted", tint: ResourcesTheme.text, label: "Processes" },
+                { id: "agents", icon: "auto_awesome", tint: ResourcesTheme.text, label: "Agents" },
+                { id: "dev", icon: "terminal", tint: ResourcesTheme.text, label: "Dev" },
+                { id: "system", icon: "memory", tint: ResourcesTheme.text, label: "System" }
             ]
             onPicked: id => current = id
         }
@@ -101,7 +101,7 @@ Item {
 
     Component {
         id: overview
-        Overview {
+        Timeline {
             onGoto: tab => tabs.current = tab
         }
     }

@@ -44,7 +44,7 @@ Singleton {
             return {
                 key: app.key,
                 name: entry?.name || app.windows[0].appClass,
-                icon: Quickshell.iconPath(entry?.icon || app.windows[0].appClass.toLowerCase(), "image-missing"),
+                icon: entry?.icon || app.windows[0].appClass.toLowerCase(),
                 windows: app.windows
             };
         });

@@ -36,16 +36,20 @@ Searcher {
         readonly property bool dangerous: modelData.dangerous ?? false
 
         function onClicked(list: AppList): void {
+            activate(() => { list.screenState.launcher = false; }, value => { list.search.text = value; });
+        }
+
+        function activate(close: var, autocomplete: var): void {
             if (command.length === 0)
                 return;
 
             if (command[0] === "autocomplete" && command.length > 1) {
-                list.search.text = `${GlobalConfig.launcher.actionPrefix}${command[1]} `;
+                autocomplete(`${GlobalConfig.launcher.actionPrefix}${command[1]} `);
             } else if (command[0] === "setMode" && command.length > 1) {
-                list.screenState.launcher = false;
+                close();
                 Colours.setMode(command[1]);
             } else {
-                list.screenState.launcher = false;
+                close();
                 if (!SessionManager.exec(command))
                     Quickshell.execDetached(command);
             }

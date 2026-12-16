@@ -21,9 +21,6 @@ Item {
     readonly property real targetWidth: 12 + Math.max(1, petCount) * 46
     readonly property bool active: available && petCount > 0 && dockX + targetWidth + capsule.ear <= parent.width - 6
     property real progress: active ? 1 : 0
-    readonly property color material: IslandTools.glass ? IslandTheme.palette.glass : IslandTheme.palette.m3surfaceContainer
-    readonly property color edge: Qt.alpha("white", IslandTools.glass ? .18 : .07)
-    readonly property color shadowColor: Qt.alpha("black", IslandTools.glass ? .3 : .76)
     readonly property bool showNotice: active && progress > .89 && !!notice
     property var shownNotice: null
 
@@ -44,7 +41,7 @@ Item {
     }
     onNoticeChanged: if (notice) shownNotice = notice
 
-    Rectangle {
+    GlassPanel {
         id: toast
         readonly property bool interactive: root.showNotice && opacity > .9
         objectName: "islandAgentToast"
@@ -53,9 +50,10 @@ Item {
         width: Math.min(288, root.parent.width - 20)
         height: toastContent.implicitHeight + 20
         radius: 18
-        color: root.material
-        border.width: 1
-        border.color: root.edge
+        lightGlass: false
+        glassDensity: 0.12
+        solidColor: IslandTheme.palette.m3surfaceContainer
+        solidBorder: Qt.alpha("white", 0.07)
         visible: opacity > .01
         opacity: root.showNotice ? 1 : 0
         enabled: interactive
@@ -64,12 +62,13 @@ Item {
         }
         RectangularShadow {
             z: -1
+            visible: !ShellGlass.enabled
             anchors.fill: parent
             radius: toast.radius
             blur: 26
             spread: -8
             offset.y: 8
-            color: root.shadowColor
+            color: Qt.alpha("black", 0.76)
         }
         RowLayout {
             id: toastContent

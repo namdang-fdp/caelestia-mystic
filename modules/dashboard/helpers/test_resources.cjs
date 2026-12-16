@@ -227,3 +227,42 @@ test('pressureLabel follows the RAM thresholds',()=>{
  assert.equal(c.pressureLabel(0.85),'High');
  assert.equal(c.pressureLabel(NaN),'Normal');
 });
+test('mean ignores non-finite values and is 0 when empty',()=>{
+ assert.equal(c.mean([1,2,3]),2);
+ assert.equal(c.mean([NaN,4]),4);
+ assert.equal(c.mean([]),0);
+});
+test('segments turns on-flags into index ranges',()=>{
+ D(c.segments([0,1,1,0,1]),[{from:1,to:3},{from:4,to:5}]);
+ D(c.segments([]),[]);
+ D(c.segments([true,true]),[{from:0,to:2}]);
+});
+test('spikeDue needs 60% CPU and a minute since the last spike',()=>{
+ assert.equal(c.spikeDue(59,0,100000),false);
+ assert.equal(c.spikeDue(60,0,100000),true);
+ assert.equal(c.spikeDue(90,50000,100000),false);
+});
+test('heat maps 45..90°C to 0..1',()=>{
+ assert.equal(c.heat(45),0);
+ assert.equal(c.heat(90),1);
+ assert.equal(c.heat(67.5),0.5);
+ assert.equal(c.heat(-1),0);
+ assert.equal(c.heat(120),1);
+});
+test('hoverIndex clamps to the series',()=>{
+ assert.equal(c.hoverIndex(0,100,11),0);
+ assert.equal(c.hoverIndex(50,100,11),5);
+ assert.equal(c.hoverIndex(500,100,11),10);
+ assert.equal(c.hoverIndex(10,100,0),-1);
+});
+test('verdict names the worst pressure',()=>{
+ assert.equal(c.verdict(0.5,0.1,10),'All good');
+ assert.equal(c.verdict(0.9,0.1,10),'Memory is tight');
+ assert.equal(c.verdict(0.5,0.6,10),'Swap is high');
+ assert.equal(c.verdict(0.5,0.1,95),'CPU is busy');
+});
+test('culpritNear finds the spike closest in time',()=>{
+ const list=[{t:1000,name:'a'},{t:5000,name:'b'}];
+ assert.equal(c.culpritNear(list,4800,1000).name,'b');
+ assert.equal(c.culpritNear(list,3000,1000),null);
+});

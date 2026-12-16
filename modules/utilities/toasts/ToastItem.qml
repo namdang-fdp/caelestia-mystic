@@ -6,7 +6,7 @@ import qs.components
 import qs.components.effects
 import qs.services
 
-StyledRect {
+GlassPanel {
     id: root
 
     required property Toast modelData
@@ -16,7 +16,8 @@ StyledRect {
     implicitHeight: layout.implicitHeight + Tokens.padding.large
 
     radius: Tokens.rounding.large
-    color: {
+    glassDensity: 0.16
+    solidColor: {
         if (root.modelData.type === Toast.Success)
             return Colours.palette.m3successContainer;
         if (root.modelData.type === Toast.Warning)
@@ -26,8 +27,7 @@ StyledRect {
         return Colours.palette.m3surface;
     }
 
-    border.width: 1
-    border.color: {
+    solidBorder: {
         let colour = Colours.palette.m3outlineVariant;
         if (root.modelData.type === Toast.Success)
             colour = Colours.palette.m3success;
@@ -40,6 +40,7 @@ StyledRect {
 
     Elevation {
         anchors.fill: parent
+        visible: !ShellGlass.enabled
         radius: parent.radius
         opacity: parent.opacity
         z: -1
@@ -64,7 +65,7 @@ StyledRect {
                     return Colours.palette.m3secondaryContainer;
                 if (root.modelData.type === Toast.Error)
                     return Colours.palette.m3error;
-                return Colours.palette.m3surfaceContainerHigh;
+                return ShellGlass.enabled ? "#26ffffff" : Colours.palette.m3surfaceContainerHigh;
             }
 
             implicitWidth: implicitHeight

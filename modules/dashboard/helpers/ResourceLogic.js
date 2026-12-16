@@ -225,3 +225,53 @@ function pressureLabel(fraction) {
     if (!Number.isFinite(fraction) || fraction < 0.70) return "Normal";
     return fraction < 0.85 ? "Elevated" : "High";
 }
+
+// --- Timeline (the drawer's overview): small pure helpers behind the shared graph. ---
+
+function mean(list) {
+    const v = Array.from(list || []).filter(Number.isFinite);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+}
+
+// [0,1,1,0,1] -> [{from:1,to:3},{from:4,to:5}]: where a band (awake, recording) was on.
+function segments(flags) {
+    const out = [];
+    let start = -1;
+    const list = Array.from(flags || []);
+    list.forEach((f, i) => {
+        if (f && start < 0) start = i;
+        if (!f && start >= 0) { out.push({ from: start, to: i }); start = -1; }
+    });
+    if (start >= 0) out.push({ from: start, to: list.length });
+    return out;
+}
+
+// Ask who is burning the CPU at most once a minute, and only when it is busy.
+function spikeDue(cpu, lastMs, nowMs) {
+    return cpu >= 60 && nowMs - lastMs >= 60000;
+}
+
+// Temperature as a 0..1 intensity for the heat strip.
+function heat(celsius) {
+    if (!Number.isFinite(celsius) || celsius < 0) return 0;
+    return Math.max(0, Math.min(1, (celsius - 45) / 45));
+}
+
+function hoverIndex(x, width, count) {
+    if (count < 1 || !(width > 0)) return -1;
+    return Math.max(0, Math.min(count - 1, Math.round(x / width * (count - 1))));
+}
+
+function verdict(ramFrac, swapFrac, cpu) {
+    if (severity("ram", ramFrac) === "hot") return "Memory is tight";
+    if (severity("swap", swapFrac) === "hot") return "Swap is high";
+    if (severity("cpu", cpu / 100) === "hot") return "CPU is busy";
+    return "All good";
+}
+
+function culpritNear(list, t, windowMs) {
+    let best = null;
+    for (const c of Array.from(list || []))
+        if (Math.abs(c.t - t) <= windowMs && (!best || Math.abs(c.t - t) < Math.abs(best.t - t))) best = c;
+    return best;
+}

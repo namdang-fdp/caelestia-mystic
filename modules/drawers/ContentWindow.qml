@@ -40,7 +40,9 @@ StyledWindow {
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
 
-    property color surfaceColour: Colours.tPalette.m3surface
+    property color surfaceColour: ShellGlass.enabled
+        ? Qt.alpha(Colours.light ? ShellGlass.lightBottom : ShellGlass.bottom, 0.30)
+        : Colours.tPalette.m3surface
 
     readonly property int dragMaskPadding: {
         if (focusGrab.active)
@@ -114,7 +116,7 @@ StyledWindow {
         opacity: root.surfaceColour.a
         layer.enabled: true
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !ShellGlass.enabled
             blurMax: 15
             shadowColor: Qt.alpha(Colours.palette.m3shadow, Math.max(0, root.shadowOpacity))
         }
@@ -203,11 +205,12 @@ StyledWindow {
         property real deformAmount: 0.15
 
         group: blobGroup
+        visible: !ShellGlass.enabled
         x: panel.x + root.borderThickness
         y: panel.y + root.borderThickness
         implicitWidth: panel.width
         implicitHeight: panel.height
         radius: Tokens.rounding.extraLarge
-        deformScale: (deformAmount * Config.appearance.deformScale) / 10000
+        deformScale: ShellGlass.enabled ? 0 : (deformAmount * Config.appearance.deformScale) / 10000
     }
 }

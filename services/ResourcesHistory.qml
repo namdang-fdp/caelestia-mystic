@@ -28,6 +28,20 @@ Singleton {
 
     property var cpuPrev: null
 
+    // Timeline extras, on the same 5 s clock so every series lines up by index.
+    property var times: []
+    property var temp: []
+    property var awake: []
+    property var rec: []
+    // One point a minute for the last hour: averages of the 5 s samples.
+    readonly property int hourPoints: 60
+    property var hour: ({ times: [], ram: [], swap: [], cpu: [], temp: [], awake: [], rec: [] })
+    property var bucket: []
+    // { t, name, cpu }: which app was busiest when CPU spiked (at most one a minute).
+    property var culprits: []
+    property real lastSpikeMs: 0
+    property bool spikePending
+
     signal sampled
 
     function sample(): void {
@@ -51,8 +65,53 @@ Singleton {
         swap = Logic.ring(swap, swapF * 100, maxPoints);
         cpu = Logic.ring(cpu, Logic.cpuPercent(cpuPrev, cpuNow), maxPoints);
         cpuPrev = cpuNow;
+        const now = Date.now();
+        const cpuPct = cpu[cpu.length - 1];
+        times = Logic.ring(times, now, maxPoints);
+        temp = Logic.ring(temp, IslandHealth.temperature, maxPoints);
+        awake = Logic.ring(awake, IdleInhibitor.enabled ? 1 : 0, maxPoints);
+        rec = Logic.ring(rec, Recorder.running ? 1 : 0, maxPoints);
+        addToHour({ t: now, ram: ramF * 100, swap: swapF * 100, cpu: cpuPct, temp: IslandHealth.temperature, awake: IdleInhibitor.enabled ? 1 : 0, rec: Recorder.running ? 1 : 0 });
+        if (Logic.spikeDue(cpuPct, lastSpikeMs, now)) {
+            lastSpikeMs = now;
+            spikePending = true;
+            Resources.refresh();
+        }
         ready = true;
         sampled();
+    }
+
+    // Twelve 5 s samples make one minute point.
+    function addToHour(p: var): void {
+        const b = bucket.concat([p]);
+        if (b.length < 12) {
+            bucket = b;
+            return;
+        }
+        bucket = [];
+        const avg = k => Logic.mean(b.map(x => x[k]));
+        const h = hour;
+        hour = {
+            times: Logic.ring(h.times, p.t, hourPoints),
+            ram: Logic.ring(h.ram, avg("ram"), hourPoints),
+            swap: Logic.ring(h.swap, avg("swap"), hourPoints),
+            cpu: Logic.ring(h.cpu, Math.max.apply(null, b.map(x => x.cpu)), hourPoints),
+            temp: Logic.ring(h.temp, avg("temp"), hourPoints),
+            awake: Logic.ring(h.awake, b.some(x => x.awake) ? 1 : 0, hourPoints),
+            rec: Logic.ring(h.rec, b.some(x => x.rec) ? 1 : 0, hourPoints)
+        };
+    }
+
+    Connections {
+        target: Resources
+        function onGroupsChanged(): void {
+            if (!root.spikePending)
+                return;
+            root.spikePending = false;
+            const top = Logic.sortGroups(Resources.groups, "cpu")[0];
+            if (top)
+                root.culprits = root.culprits.concat([{ t: root.lastSpikeMs, name: top.name, cpu: Math.round(top.cpu_percent) }]).slice(-60);
+        }
     }
 
     FileView {

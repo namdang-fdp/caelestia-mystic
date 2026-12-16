@@ -19,7 +19,9 @@ StyledRect {
     implicitHeight: layout.implicitHeight + layout.anchors.margins * 2
 
     radius: Tokens.rounding.large
-    color: IslandTheme.palette.card
+    color: IslandTheme.utilities.card
+    border.color: IslandTheme.utilities.edge
+    border.width: ShellGlass.enabled ? 1 : 0
 
     ColumnLayout {
         id: layout
@@ -41,7 +43,7 @@ StyledRect {
                 }
 
                 radius: Tokens.rounding.full
-                color: Recorder.running ? IslandTheme.palette.red : IslandTheme.palette.chip
+                color: Recorder.running ? IslandTheme.palette.red : IslandTheme.utilities.chip
 
                 MaterialIcon {
                     id: icon
@@ -68,7 +70,7 @@ StyledRect {
                 StyledText {
                     Layout.fillWidth: true
                     text: Recorder.paused ? qsTr("Paused") : Recorder.running ? qsTr("Running...") : qsTr("Ready")
-                    color: IslandTheme.palette.m3onSurfaceVariant
+                    color: IslandTheme.utilities.secondary
                     font: Tokens.font.body.small
                     elide: Text.ElideRight
                     animate: true
@@ -77,9 +79,9 @@ StyledRect {
 
             SplitButton {
                 disabled: Recorder.running
-                colour: IslandTheme.palette.accent
-                textColour: "#ffffff"
-                disabledColour: IslandTheme.palette.chip
+                colour: IslandTheme.utilities.accent
+                textColour: IslandTheme.utilities.onAccent
+                disabledColour: IslandTheme.utilities.chip
                 disabledTextColour: IslandTheme.palette.m3outline
 
                 active: menuItems.find(m => root.props.recordingMode === m.icon + m.text) ?? menuItems[0]
@@ -260,7 +262,7 @@ StyledRect {
                     type: IconButton.Tonal
                     activeColour: IslandTheme.palette.orange
                     activeOnColour: "#ffffff"
-                    inactiveColour: IslandTheme.palette.chip
+                    inactiveColour: IslandTheme.utilities.chip
                     inactiveOnColour: "#ffffff"
                     font: Tokens.font.icon.medium
                     onClicked: {

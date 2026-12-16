@@ -1,210 +1,292 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
-import Quickshell.Widgets
 import Caelestia.Config
 import qs.components
 import qs.services
-import "helpers/ActivityLogic.js" as Logic
 
-// Shelf page: files dropped on the island, ready to drag back out or open.
 Item {
     id: root
-    // A file is being dragged over the island right now.
+
     property bool dropActive
-    // A shelf row is being dragged out; keeps the island open meanwhile.
+    property bool showImageTools
     readonly property bool exporting: list.exportingCount > 0
-    readonly property int visibleRows: Math.min(4, IslandShelf.count)
+    readonly property bool hasFiles: IslandShelf.count > 0
+    // Match the formats accepted by shelf_tools.py.
+    readonly property bool hasImageFiles: IslandShelf.items.some(file => !file.isDir
+        && /\.(png|jpe?g|webp|bmp|gif|tiff?|heic|avif)$/i.test(file.name))
+    readonly property int rowHeight: 50
+    readonly property color tint: IslandTheme.palette.teal
     signal closeRequested
-    implicitHeight: IslandShelf.count ? visibleRows * 56 - 4 + 30 + 40 : 132
 
-    // Empty shelf, or a file hovering over it: the drop zone.
-    Rectangle {
-        id: dropZone
-        anchors.fill: IslandShelf.count ? list : parent
-        anchors.bottomMargin: IslandShelf.count ? 0 : 22
-        visible: !IslandShelf.count || root.dropActive
-        z: 1
-        radius: 16
-        // Over a populated shelf the zone darkens the list beneath it.
-        color: root.dropActive ? IslandShelf.count ? "#d10a0e18" : "#14ffffff" : "#08ffffff"
-        scale: root.dropActive ? 1.02 : 1
-        Behavior on color { ColorAnimation { duration: 200 * Tokens.anim.durations.scale } }
-        Behavior on scale { NumberAnimation { duration: 320 * Tokens.anim.durations.scale; easing.type: Easing.OutBack } }
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: root.dropActive ? "#ccffffff" : "#4dffffff"
-                strokeWidth: 1.4
-                strokeStyle: ShapePath.DashLine
-                dashPattern: [4, 3]
-                fillColor: "transparent"
-                PathRectangle { x: .7; y: .7; width: dropZone.width - 1.4; height: dropZone.height - 1.4; radius: dropZone.radius }
-            }
+    implicitHeight: content.implicitHeight
+    onHasImageFilesChanged: if (!hasImageFiles) showImageTools = false
+
+    component ShelfAction: IslandButton {
+        id: action
+
+        implicitWidth: label.implicitWidth + (icon.visible ? icon.implicitWidth + 5 : 0) + leftPadding + rightPadding
+        implicitHeight: 30
+        leftPadding: 9
+        rightPadding: 9
+        Layout.minimumWidth: 0
+
+        background: Rectangle {
+            radius: 8
+            color: action.checked ? Qt.alpha(root.tint, 0.16)
+                : action.down || action.hovered ? IslandTheme.palette.cardHover
+                : action.flat ? "transparent" : IslandTheme.palette.card
+            border.width: action.activeFocus ? 2 : action.flat ? 0 : 1
+            border.color: action.activeFocus ? root.tint : Qt.alpha(IslandTheme.palette.m3onSurface, 0.08)
         }
-        Column {
-            anchors.centerIn: parent
-            spacing: 4
-            IslandText {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.dropActive ? qsTr("Release to add") : qsTr("Drop files here")
-                font.pixelSize: 14; font.weight: Font.DemiBold
-                color: root.dropActive ? IslandTheme.palette.m3onSurface : IslandTheme.palette.m3onSurfaceVariant
+        contentItem: RowLayout {
+            spacing: 5
+
+            SystemIcon {
+                id: icon
+                visible: !!action.iconName
+                symbol: action.iconName
+                fontStyle: Tokens.font.icon.small
+                color: action.checked ? root.tint : IslandTheme.palette.m3onSurfaceVariant
+                opacity: action.enabled ? 1 : 0.5
             }
             IslandText {
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: !IslandShelf.count && !root.dropActive
-                text: qsTr("Drag files onto the island to keep them handy")
-                font.pixelSize: 11
-                color: IslandTheme.palette.m3outline
+                id: label
+                Layout.fillWidth: true
+                text: action.text
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                color: action.checked ? root.tint : IslandTheme.palette.m3onSurfaceVariant
+                opacity: action.enabled ? 1 : 0.5
             }
         }
     }
-    ListView {
-        id: list
-        property int exportingCount
-        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: IslandShelf.count ? shelfTools.top : footer.top; bottomMargin: 8 }
-        visible: IslandShelf.count > 0
-        opacity: root.dropActive ? .25 : 1
-        Behavior on opacity { NumberAnimation { duration: 160 * Tokens.anim.durations.scale } }
-        clip: true
-        spacing: 4
-        boundsBehavior: Flickable.StopAtBounds
-        model: ScriptModel { values: IslandShelf.items; objectProp: "path" }
-        add: Transition { NumberAnimation { properties: "opacity,scale"; from: .6; to: 1; duration: 220 * Tokens.anim.durations.scale; easing.type: Easing.OutBack } }
-        remove: Transition { NumberAnimation { properties: "opacity"; to: 0; duration: 140 * Tokens.anim.durations.scale } }
-        displaced: Transition { NumberAnimation { properties: "y"; duration: 200 * Tokens.anim.durations.scale; easing.type: Easing.OutCubic } }
-        delegate: Rectangle {
-            id: row
-            required property var modelData
-            readonly property string kind: Logic.fileKind(modelData.name, modelData.isDir)
-            readonly property bool image: ["PNG", "JPG", "JPEG", "WEBP", "GIF", "BMP", "AVIF", "SVG"].includes(kind)
-            property url dragImage
-            width: list.width
-            height: 52
-            radius: 14
-            color: tap.pressed ? IslandTheme.palette.cardHover : rowHover.hovered ? IslandTheme.palette.card : "transparent"
-            Behavior on color { ColorAnimation { duration: 120 * Tokens.anim.durations.scale } }
 
-            Drag.dragType: Drag.Automatic
-            Drag.supportedActions: Qt.CopyAction
-            Drag.mimeData: ({ "text/uri-list": IslandShelf.url(modelData.path) + "\r\n" })
-            Drag.imageSource: dragImage
-            Drag.hotSpot: Qt.point(26, 26)
-            Drag.active: drag.active
-            DragHandler {
-                id: drag
-                target: null
-                onActiveChanged: list.exportingCount += active ? 1 : -1
-            }
-            HoverHandler {
-                id: rowHover
-                cursorShape: Qt.PointingHandCursor
-                // The drag image is a snapshot of the row, taken before it can be dragged.
-                onHoveredChanged: if (hovered && !row.dragImage.toString()) row.grabToImage(r => row.dragImage = r.url)
-            }
-            TapHandler {
-                id: tap
-                onTapped: { IslandShelf.open(row.modelData.path); root.closeRequested(); }
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 8; anchors.rightMargin: 8
-                spacing: 12
-                ClippingRectangle {
-                    Layout.preferredWidth: 36; Layout.preferredHeight: 36
-                    radius: 9
-                    color: IslandTheme.palette.chip
-                    IslandText {
-                        anchors.centerIn: parent
-                        width: parent.width - 4
-                        horizontalAlignment: Text.AlignHCenter
-                        visible: thumb.status !== Image.Ready
-                        text: row.kind === "Folder" ? "DIR" : row.kind.slice(0, 4)
-                        font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: .4
-                        color: IslandTheme.palette.m3onSurfaceVariant
-                    }
-                    Image {
-                        id: thumb
-                        anchors.fill: parent
-                        source: row.image ? IslandShelf.url(row.modelData.path) : ""
-                        sourceSize: Qt.size(72, 72)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        opacity: status === Image.Ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 160 * Tokens.anim.durations.scale } }
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-                    IslandText { Layout.fillWidth: true; text: row.modelData.name; elide: Text.ElideMiddle; font.pixelSize: 13; font.weight: Font.Medium }
-                    IslandText {
-                        Layout.fillWidth: true
-                        text: row.modelData.isDir ? qsTr("Folder") : [Logic.formatBytes(row.modelData.size), row.kind].filter(Boolean).join(" · ")
-                        font.pixelSize: 11; color: IslandTheme.palette.m3onSurfaceVariant
-                    }
-                }
-                IslandButton {
-                    iconName: "close"
-                    opacity: rowHover.hovered ? 1 : 0
-                    Accessible.name: qsTr("Remove %1 from Shelf").arg(row.modelData.name)
-                    onClicked: IslandShelf.remove(row.modelData.path)
-                }
-            }
-        }
-    }
     ColumnLayout {
-        id: shelfTools
-        visible: IslandShelf.count > 0
-        anchors { left: parent.left; right: parent.right; bottom: footer.top; bottomMargin: 6 }
-        spacing: 4
+        id: content
+        anchors.fill: parent
+        spacing: 10
+
         RowLayout {
             Layout.fillWidth: true
-            spacing: 4
-            Repeater {
-                model: [
-                    { t: qsTr("ZIP"), i: "folder_zip", a: ["zip"], l: qsTr("Zip") },
-                    { t: "PNG", i: "image", a: ["convert", "png"], l: qsTr("Convert to PNG") },
-                    { t: "JPG", i: "image", a: ["convert", "jpg"], l: qsTr("Convert to JPEG") },
-                    { t: "WEBP", i: "image", a: ["convert", "webp"], l: qsTr("Convert to WebP") },
-                    { t: "1280", i: "photo_size_select_large", a: ["resize", "1280"], l: qsTr("Resize to 1280 px") },
-                    { t: "PDF", i: "picture_as_pdf", a: ["pdf"], l: qsTr("Images to PDF") }
-                ]
-                IslandButton {
-                    required property var modelData
+            spacing: 10
+
+            Rectangle {
+                Layout.preferredWidth: 34
+                Layout.preferredHeight: 34
+                radius: 10
+                color: Qt.alpha(root.tint, 0.14)
+
+                SystemIcon {
+                    anchors.centerIn: parent
+                    symbol: "inventory_2"
+                    color: root.tint
+                    fontStyle: Tokens.font.icon.small
+                }
+            }
+            ColumnLayout {
+                spacing: 0
+
+                IslandText {
+                    text: qsTr("Shelf")
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    Accessible.role: Accessible.Heading
+                }
+                IslandText {
+                    visible: root.hasFiles
+                    text: IslandShelf.count === 1 ? qsTr("1 item") : qsTr("%1 items").arg(IslandShelf.count)
+                    color: IslandTheme.palette.m3onSurfaceVariant
+                    font.pixelSize: 11
+                }
+            }
+            Item { Layout.fillWidth: true }
+            ShelfAction {
+                visible: root.hasFiles
+                flat: true
+                text: qsTr("Clear all")
+                Accessible.name: qsTr("Remove all files from Shelf")
+                onClicked: IslandShelf.clear()
+            }
+        }
+
+        Rectangle {
+            id: files
+            Layout.fillWidth: true
+            implicitHeight: root.hasFiles ? Math.min(4, IslandShelf.count) * root.rowHeight + 8 : 112
+            radius: 14
+            color: root.dropActive ? Qt.alpha(root.tint, 0.13) : IslandTheme.palette.card
+            border.width: root.hasFiles && !root.dropActive ? 1 : 0
+            border.color: Qt.alpha(IslandTheme.palette.m3onSurface, 0.08)
+
+            ListView {
+                id: list
+                property int exportingCount
+                readonly property bool scrollable: count > 4
+
+                anchors.fill: parent
+                anchors.margins: 4
+                visible: root.hasFiles
+                opacity: root.dropActive ? 0.12 : 1
+                clip: true
+                acceptedButtons: Qt.NoButton
+                boundsBehavior: Flickable.StopAtBounds
+                model: ScriptModel { values: IslandShelf.items; objectProp: "path" }
+                ScrollBar.vertical: ScrollBar { policy: list.scrollable ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+
+                delegate: IslandShelfFileRow {
+                    width: list.width - (list.scrollable ? 10 : 0)
+                    height: root.rowHeight
+                    onDraggingChanged: list.exportingCount += dragging ? 1 : -1
+                    Component.onDestruction: if (dragging) list.exportingCount--
+                    onActiveFocusChanged: if (activeFocus) list.positionViewAtIndex(index, ListView.Contain)
+                    onOpened: root.closeRequested()
+                }
+            }
+
+            Shape {
+                anchors.fill: parent
+                visible: !root.hasFiles || root.dropActive
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: root.dropActive ? root.tint : IslandTheme.palette.m3outlineVariant
+                    strokeWidth: 1
+                    strokeStyle: ShapePath.DashLine
+                    dashPattern: [4, 4]
+                    fillColor: "transparent"
+                    PathRectangle { x: 0.5; y: 0.5; width: files.width - 1; height: files.height - 1; radius: files.radius }
+                }
+            }
+            ColumnLayout {
+                anchors.centerIn: parent
+                width: parent.width - 24
+                visible: !root.hasFiles || root.dropActive
+                spacing: 3
+
+                SystemIcon {
+                    Layout.alignment: Qt.AlignHCenter
+                    symbol: root.dropActive ? "add" : "move_to_inbox"
+                    fontStyle: Tokens.font.icon.medium
+                    color: root.tint
+                }
+                IslandText {
                     Layout.fillWidth: true
-                    text: modelData.t; iconName: modelData.i
-                    implicitHeight: 26; leftPadding: 6; rightPadding: 6
-                    enabled: !IslandShelf.toolBusy
-                    Accessible.name: modelData.l
-                    ToolTip.visible: hovered; ToolTip.text: modelData.l; ToolTip.delay: 400
-                    onClicked: IslandShelf.runTool(modelData.l, modelData.a)
+                    text: root.dropActive ? qsTr("Release to add files") : qsTr("Drop files here")
+                    horizontalAlignment: Text.AlignHCenter
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                }
+                IslandText {
+                    Layout.fillWidth: true
+                    visible: !root.dropActive
+                    text: qsTr("Keep files handy to open or drag into another app.")
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    color: IslandTheme.palette.m3onSurfaceVariant
+                    font.pixelSize: 12
                 }
             }
         }
-        IslandText { visible: !!IslandShelf.toolMessage; Layout.fillWidth: true; text: IslandShelf.toolMessage; font.pixelSize: 11; elide: Text.ElideMiddle; color: IslandShelf.toolError ? IslandTheme.palette.m3error : IslandTheme.palette.green }
-    }
-    RowLayout {
-        id: footer
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 4 }
-        height: 22
-        IslandText {
+
+        RowLayout {
+            id: actions
             Layout.fillWidth: true
-            text: IslandShelf.count ? qsTr("Drag out anytime · click to open") : qsTr("Files stay where they are; the shelf only keeps a link")
-            font.pixelSize: 11; color: IslandTheme.palette.m3outline
-            elide: Text.ElideRight
+            visible: root.hasFiles
+            spacing: 6
+
+            ShelfAction {
+                id: zipAction
+                iconName: "folder_zip"
+                text: qsTr("Create ZIP")
+                enabled: !IslandShelf.toolBusy
+                onClicked: IslandShelf.runTool(qsTr("Create ZIP"), ["zip"])
+            }
+            ShelfAction {
+                id: imageAction
+                visible: root.hasImageFiles
+                iconName: root.showImageTools ? "expand_less" : "expand_more"
+                text: qsTr("Image tools")
+                checked: root.showImageTools
+                onClicked: root.showImageTools = !root.showImageTools
+            }
+            Item { Layout.fillWidth: true }
+            IslandText {
+                visible: actions.width >= zipAction.implicitWidth + (imageAction.visible ? imageAction.implicitWidth : 0) + implicitWidth + 24
+                text: qsTr("Drag files out")
+                color: IslandTheme.palette.m3onSurfaceVariant
+                font.pixelSize: 11
+            }
         }
-        IslandButton {
-            visible: IslandShelf.count > 0
-            implicitHeight: 22; leftPadding: 8; rightPadding: 8
-            Accessible.name: qsTr("Remove all files from Shelf")
-            onClicked: IslandShelf.clear()
-            contentItem: IslandText { text: qsTr("Clear"); font.pixelSize: 11; color: IslandTheme.palette.m3onSurfaceVariant }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: root.hasImageFiles && root.showImageTools
+            spacing: 6
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: [{ name: "PNG", format: "png" }, { name: "JPEG", format: "jpg" }, { name: "WebP", format: "webp" }]
+
+                    ShelfAction {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        text: qsTr("To %1").arg(modelData.name)
+                        enabled: !IslandShelf.toolBusy
+                        Accessible.name: qsTr("Convert to %1").arg(modelData.name)
+                        onClicked: IslandShelf.runTool(Accessible.name, ["convert", modelData.format])
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                ShelfAction {
+                    Layout.fillWidth: true
+                    text: qsTr("Resize to 1280 px")
+                    enabled: !IslandShelf.toolBusy
+                    onClicked: IslandShelf.runTool(text, ["resize", "1280"])
+                }
+                ShelfAction {
+                    Layout.fillWidth: true
+                    text: qsTr("Images to PDF")
+                    enabled: !IslandShelf.toolBusy
+                    onClicked: IslandShelf.runTool(text, ["pdf"])
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.hasFiles && !!IslandShelf.toolMessage
+            spacing: 6
+
+            IslandSpinner { running: IslandShelf.toolBusy }
+            SystemIcon {
+                visible: !IslandShelf.toolBusy
+                symbol: IslandShelf.toolError ? "error" : "check"
+                color: IslandShelf.toolError ? IslandTheme.palette.m3error : IslandTheme.palette.success
+                fontStyle: Tokens.font.icon.small
+            }
+            IslandText {
+                Layout.fillWidth: true
+                text: IslandShelf.toolMessage
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                font.pixelSize: 12
+                color: IslandTheme.palette.m3onSurfaceVariant
+            }
         }
     }
 }

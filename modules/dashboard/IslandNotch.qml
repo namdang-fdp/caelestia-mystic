@@ -11,8 +11,10 @@ Item {
     property bool critical
     readonly property real ear: Math.max(0, Math.min(radius * .7, height - radius, 22))
     readonly property real corner: Math.min(radius, width / 2, height)
-    readonly property color bodyColour: IslandTools.glass ? IslandTheme.palette.glass : IslandTheme.palette.m3surfaceContainer
-    readonly property color topColour: IslandTools.glass ? IslandTheme.palette.glass : "#1b1b1e"
+    property int material: height > 115 ? ShellGlass.Regular : ShellGlass.Clear
+    readonly property real density: ShellGlass.density(material)
+    readonly property color bodyColour: ShellGlass.enabled ? ShellGlass.face(ShellGlass.bottom, false, density) : IslandTheme.palette.m3surfaceContainer
+    readonly property color topColour: ShellGlass.enabled ? ShellGlass.face(ShellGlass.top, false, density) : "#1b1b1e"
 
     RectangularShadow {
         anchors.fill: parent
@@ -20,7 +22,7 @@ Item {
         blur: 34
         spread: -12
         offset.y: 14
-        color: Qt.alpha("black", IslandTools.glass ? .3 : .9)
+        color: Qt.alpha("black", ShellGlass.enabled ? .22 : .9)
     }
     Shape {
         anchors.fill: parent
@@ -34,8 +36,8 @@ Item {
                 GradientStop { position: 0; color: root.topColour }
                 GradientStop { position: 1; color: root.bodyColour }
             }
-            strokeColor: root.critical ? Qt.alpha(IslandTheme.palette.m3error, .55) : IslandTools.glass ? "#2effffff" : "transparent"
-            strokeWidth: root.critical || IslandTools.glass ? 1 : 0
+            strokeColor: root.critical ? Qt.alpha(IslandTheme.palette.m3error, .55) : "transparent"
+            strokeWidth: root.critical ? 1 : 0
             startX: -root.ear; startY: 0
             PathLine { x: root.width + root.ear; y: 0 }
             PathArc { x: root.width; y: root.ear; radiusX: root.ear; radiusY: root.ear; direction: PathArc.Counterclockwise }
@@ -50,7 +52,7 @@ Item {
         // blend into it, so stroking them would draw a bright line across the top.
         ShapePath {
             fillColor: "transparent"
-            strokeColor: IslandTools.glass || root.critical ? "transparent" : "#1cffffff"
+            strokeColor: root.critical ? "transparent" : ShellGlass.enabled ? ShellGlass.rim : "#1cffffff"
             strokeWidth: 1
             startX: root.width; startY: root.ear
             PathLine { x: root.width; y: root.height - root.corner }

@@ -41,7 +41,9 @@ StyledRect {
     implicitHeight: layout.implicitHeight + Tokens.padding.extraLargeIncreased
 
     radius: Tokens.rounding.large
-    color: IslandTheme.palette.card
+    color: IslandTheme.utilities.card
+    border.color: IslandTheme.utilities.edge
+    border.width: ShellGlass.enabled ? 1 : 0
 
     ColumnLayout {
         id: layout
@@ -153,10 +155,10 @@ StyledRect {
     }
 
     component Toggle: IconButton {
-        inactiveColour: IslandTheme.palette.chip
-        activeColour: IslandTheme.palette.accent
+        inactiveColour: IslandTheme.utilities.chip
+        activeColour: IslandTheme.utilities.accent
         inactiveOnColour: "#ffffff"
-        activeOnColour: "#ffffff"
+        activeOnColour: IslandTheme.utilities.onAccent
         fillWidth: true
         isToggle: true
         isRound: true

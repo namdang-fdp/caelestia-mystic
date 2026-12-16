@@ -12,6 +12,7 @@ import qs.services
 import "helpers/ActivityLogic.js" as Logic
 import "helpers/LiveLogic.js" as LiveLogic
 import "helpers/DevLogic.js" as DevLogic
+import "helpers/IslandMotion.js" as Motion
 
 Item {
     id: root
@@ -36,9 +37,11 @@ Item {
     property bool feedbackReady
     property real wheelRest
     property real slideFrom
+    property string detailTilePage
+    property rect detailTileRect
     readonly property var monitor: Hypr.monitorFor(screen)
     readonly property var brightnessMonitor: Brightness.getMonitorForScreen(screen) ?? null
-    readonly property real motionScale: Tokens.anim.durations.scale
+    readonly property real motionScale: IslandTools.reduceMotion ? 0 : Tokens.anim.durations.scale
     readonly property bool expanded: screenState.dashboard && Config.dashboard.enabled
     // A file dragged onto the resting island opens the shelf as a peek; it
     // stays on the shelf until that peek closes.
@@ -82,8 +85,12 @@ Item {
     readonly property string secondaryActivity: Logic.secondaryActivity({ timerActive: IslandTimer.active, hasAudio: compact.hasActivity, recording: Recorder.running }, compact.activity)
     readonly property string restingMode: compact.restingMode
     readonly property bool basicPage: page === "controls" || page === "media"
+    readonly property bool floatingControls: ShellGlass.enabled && expanded && page === "controls"
+    readonly property bool floatingDetail: ShellGlass.enabled && expanded && detailTilePage !== "" && page === detailTilePage
+    property real detailProgress: floatingDetail ? 1 : 0
+    onDetailProgressChanged: if (detailProgress === 0 && !floatingDetail) detailTilePage = ""
     // Pages that draw their own back/title row.
-    readonly property bool ownHeader: basicPage || ["home", "wifi", "bluetooth", "timer", "tools", "agent", "more", "glance"].includes(page)
+    readonly property bool ownHeader: basicPage || ["home", "wifi", "bluetooth", "timer", "tools", "agent", "more", "glance", "shelf"].includes(page)
     readonly property real dotsHeight: inCarousel ? 44 : 0
     readonly property real contentY: ownHeader ? 14 : 46
     readonly property real padding: basicPage ? 16 : 20
@@ -119,8 +126,17 @@ Item {
         screenState.dashboard = true;
     }
     function toggleDetail(section: string): void {
-        if (expanded && page === section) openPage("controls");
-        else openPage(section);
+        if (expanded && page === section) {
+            openPage("controls");
+            return;
+        }
+        const tile = page === "controls" && expanded ? pane.item?.tileFor(section) : null;
+        if (tile) {
+            const position = tile.mapToItem(root, 0, 0);
+            detailTileRect = Qt.rect(position.x - width / 2, position.y, tile.width, tile.height);
+            detailTilePage = section;
+        }
+        openPage(section);
     }
     function close(): void {
         pinned = false;
@@ -175,7 +191,9 @@ Item {
         // from the right; going back or left slides it in from the left.
         const from = carousel.indexOf(lastPage), to = carousel.indexOf(page);
         const delta = from >= 0 && to >= 0 ? to - from : depth(page) - depth(lastPage);
-        slideFrom = expanded && delta ? (delta > 0 ? 28 : -28) : 0;
+        const travel = Math.min(width * 0.36, Math.max(28, Math.abs(swipe?.offset ?? 0)));
+        slideFrom = motionScale > 0 && expanded && delta ? Math.sign(delta) * travel : 0;
+        swipe?.reset();
         lastPage = page;
         contentExit.stop(); contentFade.restart();
         if (expanded) forceActiveFocus();
@@ -218,11 +236,31 @@ Item {
     Behavior on implicitHeight { enabled: root.motionScale > 0; IslandSpring { motionScale: root.motionScale; growing: root.heightGrowing } }
     IslandNotch {
         id: surface
+        material: root.expanded && ["notifications", "clipboard", "tools", "agent", "wifi", "bluetooth", "audio"].includes(root.page)
+            ? ShellGlass.Frosted : root.expanded || root.previewOpen ? ShellGlass.Regular : ShellGlass.Clear
+        opacity: root.floatingControls || root.floatingDetail ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 160 * root.motionScale } }
         critical: root.showingToast && (notification.itemAt(0)?.critical ?? false)
         radius: root.expanded || root.previewOpen ? 30 : root.notificationExpanded ? 26 : root.targetHeight / 2
         anchors.fill: parent
         anchors.bottomMargin: root.dotsHeight
         Behavior on radius { enabled: root.motionScale > 0; IslandSpring { motionScale: root.motionScale; growing: false } }
+    }
+    Behavior on detailProgress {
+        enabled: !IslandTools.reduceMotion
+        NumberAnimation { duration: 280 * root.motionScale; easing.type: Easing.OutCubic }
+    }
+    Loader {
+        active: root.floatingDetail || root.detailProgress > 0
+        x: (root.detailTileRect.x + root.width / 2) * (1 - root.detailProgress)
+        y: 8 + (root.detailTileRect.y - 8) * (1 - root.detailProgress)
+        width: root.detailTileRect.width + (root.width - root.detailTileRect.width) * root.detailProgress
+        height: root.detailTileRect.height + (Math.max(0, root.height - 16) - root.detailTileRect.height) * root.detailProgress
+        opacity: root.floatingDetail ? 1 : Math.min(1, root.detailProgress * 4)
+        sourceComponent: GlassSurface {
+            radius: 30 - 6 * root.detailProgress
+            material: ShellGlass.Frosted
+        }
     }
     HoverHandler {
         id: hover
@@ -504,12 +542,12 @@ Item {
             SequentialAnimation {
                 id: contentFade
                 PropertyAction { target: animatedContent; property: "opacity"; value: 0 }
-                PropertyAction { target: animatedContent; property: "scale"; value: root.slideFrom ? 1 : .94 }
+                PropertyAction { target: animatedContent; property: "scale"; value: root.slideFrom || root.motionScale === 0 ? 1 : .94 }
                 PropertyAction { target: animatedContent; property: "blur"; value: root.motionScale > 0 ? .5 : 0 }
                 PropertyAction { target: slide; property: "x"; value: root.slideFrom }
                 PauseAnimation { duration: 40 * root.motionScale }
                 ParallelAnimation {
-                    NumberAnimation { target: animatedContent; property: "opacity"; to: 1; duration: 260 * root.motionScale; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: animatedContent; property: "opacity"; to: 1; duration: IslandTools.reduceMotion ? 100 : 260 * root.motionScale; easing.type: Easing.OutCubic }
                     NumberAnimation { target: animatedContent; property: "scale"; to: 1; duration: 380 * root.motionScale; easing.type: Easing.OutBack; easing.overshoot: .7 }
                     NumberAnimation { target: animatedContent; property: "blur"; to: 0; duration: 300 * root.motionScale; easing.type: Easing.OutQuad }
                     NumberAnimation { target: slide; property: "x"; to: 0; duration: 340 * root.motionScale; easing.type: Easing.OutQuart }
@@ -517,11 +555,11 @@ Item {
             }
             ParallelAnimation {
                 id: contentExit
-                NumberAnimation { target: animatedContent; property: "opacity"; to: 0; duration: 120 * root.motionScale; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: animatedContent; property: "scale"; to: .96; duration: 140 * root.motionScale; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: animatedContent; property: "opacity"; to: 0; duration: IslandTools.reduceMotion ? 80 : 120 * root.motionScale; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: animatedContent; property: "scale"; to: root.motionScale > 0 ? .96 : 1; duration: 140 * root.motionScale; easing.type: Easing.InOutQuad }
                 NumberAnimation { target: animatedContent; property: "blur"; to: 0; duration: 100 * root.motionScale }
             }
-            transform: Translate { id: slide }
+            transform: [Translate { id: slide }, Translate { x: swipe.offset }]
             // Page title, top left; detail pages get a way back to their parent.
             RowLayout {
                 x: root.padding - (backButton.visible ? 8 : 0); y: 12; width: parent.width - root.padding * 2; height: 28
@@ -534,7 +572,7 @@ Item {
                     Accessible.name: qsTr("Back")
                     onClicked: root.openPage(root.parentPage(root.page))
                 }
-                IslandText { Layout.fillWidth: true; text: ({ info: qsTr("Info"), clipboard: qsTr("Clipboard"), notifications: qsTr("Notifications"), workspaces: qsTr("Windows"), power: qsTr("Power"), weather: qsTr("Weather"), shelf: qsTr("Shelf"), audio: qsTr("Audio devices"), recording: qsTr("Screen recording") })[root.page] ?? ""; font.pixelSize: 15; font.weight: Font.DemiBold }
+                IslandText { Layout.fillWidth: true; text: ({ info: qsTr("Info"), clipboard: qsTr("Clipboard"), notifications: qsTr("Notifications"), workspaces: qsTr("Windows"), power: qsTr("Power"), weather: qsTr("Weather"), audio: qsTr("Audio devices"), recording: qsTr("Screen recording") })[root.page] ?? ""; font.pixelSize: 15; font.weight: Font.DemiBold }
             }
             Loader {
                 id: pane
@@ -546,7 +584,21 @@ Item {
                 enabled: root.expanded || root.previewOpen
                 sourceComponent: ({ home: homePane, wifi: wifiPane, bluetooth: bluetoothPane, audio: audioPane, recording: recordingPane, timer: timerPane, tools: toolsPane, agent: agentPane, glance: glancePane, weather: weatherPane, clipboard: clipboardPane, shelf: shelfPane, media: mediaPane, info: infoPane, more: morePane, controls: controlsPane, notifications: notificationsPane, power: powerPane })[root.page] ?? workspacePane
             }
-            Component { id: controlsPane; IslandControlsView { screen: root.screen; onPageRequested: page => root.openPage(page); onDetailRequested: section => root.toggleDetail(section); onAudioRequested: input => { root.audioInput = input; root.openPage("audio"); }; onCloseRequested: root.close() } }
+            Component {
+                id: controlsPane
+                IslandControlsView {
+                    screen: root.screen
+                    glass: root.floatingControls
+                    onPageRequested: page => root.openPage(page)
+                    onDetailRequested: section => root.toggleDetail(section)
+                    onFocusRequested: {
+                        IslandTools.openTab("focus");
+                        root.openPage("tools");
+                    }
+                    onAudioRequested: input => { root.audioInput = input; root.openPage("audio"); }
+                    onCloseRequested: root.close()
+                }
+            }
             Component { id: homePane; IslandHomeView { maximumHeight: root.screen.height - 120; onPageRequested: page => { if (page === "info") root.screenState.dashboardDate = new Date(); root.openPage(page); } } }
             Component { id: morePane; IslandMoreView { screen: root.screen; onPageRequested: page => root.openPage(page) } }
             Component { id: workspacePane; IslandWorkspacesView { screen: root.screen; interactiveFocus: root.expanded; layoutTargetWidth: Math.min(root.screen.width - 32, 744) - 40; onCloseRequested: root.close() } }
@@ -590,35 +642,85 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 160 * root.motionScale } }
         pages: root.carousel
         currentPage: root.page
+        glass: ShellGlass.enabled
         pinned: root.pinned
         onPageRequested: page => root.openPage(page)
         onStepRequested: direction => root.stepPage(direction)
         onPinToggled: root.pinned = !root.pinned
     }
-    // Two-finger swipe (or a sideways wheel) turns carousel pages. It sits
-    // above the pages so sliders and lists cannot swallow it; vertical
-    // scrolling passes through to whatever is underneath. One swipe turns one
-    // page: the gesture locks until the touchpad goes quiet.
+    // Two-finger motion moves the page directly. Keep vertical scroll for the pane.
     MouseArea {
         id: swipe
         property real travel
-        property bool spent
+        property real velocity
+        property double lastAt
+        property real offset
+        property int pendingDirection
+        property bool wheelLocked
         anchors.fill: parent
         enabled: root.inCarousel
         acceptedButtons: Qt.NoButton
+        function reset(): void {
+            swipeEnd.stop();
+            settle.stop();
+            commitSwipe.stop();
+            travel = 0;
+            velocity = 0;
+            lastAt = 0;
+            offset = 0;
+        }
         onWheel: wheel => {
-            const dx = wheel.pixelDelta.x || wheel.angleDelta.x / 1.5;
-            const dy = wheel.pixelDelta.y || wheel.angleDelta.y / 1.5;
+            const pixel = wheel.pixelDelta.x !== 0 || wheel.pixelDelta.y !== 0;
+            const dx = pixel ? wheel.pixelDelta.x : wheel.angleDelta.x;
+            const dy = pixel ? wheel.pixelDelta.y : wheel.angleDelta.y;
             if (Math.abs(dx) <= Math.abs(dy)) { wheel.accepted = false; return; }
+            if (commitSwipe.running) return;
+            const direction = wheel.inverted ? -1 : 1;
+            if (!pixel && !lastAt && Math.abs(dx) >= 120) {
+                if (!wheelLocked) root.stepPage(direction * dx > 0 ? -1 : 1);
+                wheelLocked = true;
+                wheelEnd.restart();
+                return;
+            }
+            // Wayland can deliver angle-only samples in the middle of a pixel gesture.
+            const delta = direction * (pixel ? dx : dx / 8);
+            const now = Date.now();
+            settle.stop();
+            if (lastAt) velocity = velocity * 0.35 + delta / Math.max(6, now - lastAt) * 0.65;
+            lastAt = now;
+            travel += delta;
+            if (root.motionScale > 0)
+                offset = Motion.position(travel, root.width, root.carouselIndex === 0, root.carouselIndex === root.carousel.length - 1);
             swipeEnd.restart();
-            travel += wheel.inverted ? -dx : dx;
-            // Swiping left turns to the next page, right to the previous one
-            // (tuned by hand on the touchpad; flip the sign here if reversed).
-            if (!spent && Math.abs(travel) > 60) {
-                spent = true;
-                root.stepPage(travel > 0 ? -1 : 1);
+        }
+        onEnabledChanged: if (!enabled) reset()
+        Timer { id: wheelEnd; interval: 180; onTriggered: swipe.wheelLocked = false }
+        Timer {
+            id: swipeEnd
+            interval: 100
+            onTriggered: {
+                const direction = Motion.destination(swipe.travel, swipe.velocity, root.width);
+                swipe.travel = 0;
+                swipe.velocity = 0;
+                swipe.lastAt = 0;
+                const target = root.carouselIndex + direction;
+                if (direction && target >= 0 && target < root.carousel.length) {
+                    swipe.pendingDirection = direction;
+                    if (root.motionScale > 0 && Math.abs(swipe.offset) > 0) commitSwipe.restart();
+                    else root.stepPage(direction);
+                }
+                else if (Math.abs(swipe.offset) > 0) settle.restart();
             }
         }
-        Timer { id: swipeEnd; interval: 220; onTriggered: { swipe.travel = 0; swipe.spent = false; } }
+        NumberAnimation {
+            id: commitSwipe
+            target: swipe
+            property: "offset"
+            to: -swipe.pendingDirection * root.width * 0.36
+            duration: 115 * root.motionScale
+            easing.type: Easing.OutQuad
+            onFinished: root.stepPage(swipe.pendingDirection)
+        }
+        NumberAnimation { id: settle; target: swipe; property: "offset"; to: 0; duration: 200 * root.motionScale; easing.type: Easing.OutCubic }
     }
 }

@@ -51,6 +51,8 @@ function matchesPlayer(player, properties) {
     function normalize(value) {
         return String(value || "").toLowerCase().replace(/\.desktop$/, "").replace(/-bin$/, "");
     }
-    const names = [properties["application.name"], properties["application.id"], properties["application.process.binary"]].map(normalize).filter(Boolean);
+    const appName = properties["application.name"] || "";
+    const alsaAppName = /^PipeWire ALSA \[([^\[\]]+)\]$/i.exec(appName)?.[1];
+    const names = [appName, properties["application.id"], properties["application.process.binary"], alsaAppName].map(normalize).filter(Boolean);
     return [player.identity, player.desktopEntry].map(normalize).filter(Boolean).some(name => names.includes(name));
 }

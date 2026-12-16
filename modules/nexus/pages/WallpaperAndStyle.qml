@@ -168,6 +168,18 @@ PageBase {
                 verticalPadding: Tokens.padding.medium
                 onClicked: root.nState.openSubPage(3) // Colours page
             }
+
+            // Reduce motion, icon only. (Liquid Glass lives on the island.)
+            IconButton {
+                icon: "motion_photos_off"
+                isRound: true
+                isToggle: true
+                type: IconButton.Tonal
+                padding: Tokens.padding.medium
+                checked: IslandTools.reduceMotion
+                disabled: !IslandTools.loaded
+                onClicked: IslandTools.setReduceMotion(!IslandTools.reduceMotion)
+            }
         }
 
         ToggleRow {

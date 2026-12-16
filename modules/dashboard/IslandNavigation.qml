@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import Caelestia.Config
+import qs.components
 import qs.services
 
 // A small island of its own, floating under the main one. Three sections
@@ -14,11 +15,12 @@ Item {
     required property var pages
     required property string currentPage
     property bool pinned
+    property bool glass
     signal pageRequested(string page)
     signal stepRequested(int direction)
     signal pinToggled
     property real wheelRest
-    readonly property real motionScale: Tokens.anim.durations.scale
+    readonly property real motionScale: IslandTools.reduceMotion ? 0 : Tokens.anim.durations.scale
     readonly property var sections: [
         { id: "now", label: qsTr("Now"), icon: "bolt", pages: ["home", "media", "timer", "agent"] },
         { id: "control", label: qsTr("Control"), icon: "tune", pages: ["controls", "workspaces", "more"] },
@@ -37,9 +39,14 @@ Item {
         width: row.implicitWidth + 16 + 34
         height: 30
         radius: 15
-        color: "#e6120f18"
-        border.width: 1
+        color: root.glass ? "transparent" : "#e6120f18"
+        border.width: root.glass ? 0 : 1
         border.color: "#26ffffff"
+        Loader {
+            anchors.fill: parent
+            active: root.glass
+            sourceComponent: GlassSurface {}
+        }
         // Scrolling over the dots turns pages.
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -67,7 +74,9 @@ Item {
                         y: 3
                         height: 24
                         radius: 12
-                        color: section.here ? IslandTheme.palette.m3surfaceContainerHighest : section.hovered ? IslandTheme.palette.m3surfaceContainerHigh : "transparent"
+                        color: root.glass && (section.here || section.hovered) ? "#30ffffff"
+                            : section.here ? IslandTheme.palette.m3surfaceContainerHighest
+                            : section.hovered ? IslandTheme.palette.m3surfaceContainerHigh : "transparent"
                         Behavior on color { ColorAnimation { duration: 140 * root.motionScale } }
                     }
                     iconName: modelData.icon

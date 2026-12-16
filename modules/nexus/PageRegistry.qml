@@ -14,6 +14,13 @@ QtObject {
             category: "appearance"
         },
 
+        {
+            label: qsTr("Panels"),
+            icon: "dock_to_bottom",
+            description: qsTr("Dynamic Island, dock and launcher"),
+            category: "appearance"
+        },
+
         // Connectivity
         // TODO
         // {
@@ -42,27 +49,7 @@ QtObject {
             category: "connectivity"
         },
 
-        // System
-        {
-            label: qsTr("Updates"),
-            icon: "update",
-            description: qsTr("System updates"),
-            category: "system"
-        },
-        {
-            label: qsTr("Plugins"),
-            icon: "extension",
-            description: qsTr("Manage plugins"),
-            category: "system"
-        },
-
         // Shell
-        {
-            label: qsTr("Panels"),
-            icon: "dock_to_bottom",
-            description: qsTr("Dynamic Island, dock and launcher"),
-            category: "shell"
-        },
         {
             label: qsTr("Apps"),
             icon: "apps",

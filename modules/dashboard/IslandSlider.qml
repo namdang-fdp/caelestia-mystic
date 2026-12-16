@@ -9,6 +9,7 @@ T.Slider {
     property string iconName
     property string label
     property bool compact: false
+    property bool glassTrack: false
     implicitWidth: 180
     implicitHeight: compact ? 6 : 32
     from: 0
@@ -18,8 +19,12 @@ T.Slider {
     focusPolicy: Qt.StrongFocus
     Accessible.name: label
     background: Rectangle {
+        x: root.glassTrack ? root.leftPadding : 0
+        y: root.glassTrack ? (root.height - height) / 2 : 0
+        width: root.glassTrack ? root.availableWidth : root.width
+        height: root.glassTrack ? 5 : root.height
         radius: height / 2
-        color: IslandTheme.palette.track
+        color: root.glassTrack ? "#45ffffff" : IslandTheme.palette.track
         border.width: root.activeFocus ? 2 : 0
         border.color: IslandTheme.palette.focus
         Rectangle {
@@ -28,16 +33,20 @@ T.Slider {
             radius: parent.radius
             color: root.enabled ? IslandTheme.palette.trackFill : IslandTheme.palette.trackDisabled
         }
-        MaterialIcon {
+        SystemIcon {
             visible: !root.compact && !!root.iconName
             anchors.left: parent.left
-            anchors.leftMargin: 11
+            anchors.leftMargin: root.glassTrack ? -24 : 11
             anchors.verticalCenter: parent.verticalCenter
-            text: root.iconName
-            color: root.visualPosition > .14 ? IslandTheme.palette.trackFillText : IslandTheme.palette.trackFill
+            anchors.alignWhenCentered: false
+            // The rasterized sun sits one pixel low beside the thin track.
+            anchors.verticalCenterOffset: root.glassTrack && root.iconName === "brightness_6" ? -1 : 0
+            symbol: root.iconName
+            color: !root.glassTrack && root.visualPosition > .14 ? IslandTheme.palette.trackFillText : IslandTheme.palette.trackFill
             fontStyle: Tokens.font.icon.small
         }
     }
+    leftPadding: glassTrack ? 24 : 0
     handle: Item { implicitWidth: 0; implicitHeight: 0 }
     HoverHandler { cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
 }

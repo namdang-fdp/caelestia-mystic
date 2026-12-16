@@ -15,7 +15,9 @@ StyledRect {
     implicitHeight: nonAnimHeight
 
     radius: Tokens.rounding.large
-    color: IslandTheme.palette.card
+    color: IslandTheme.utilities.card
+    border.color: IslandTheme.utilities.edge
+    border.width: ShellGlass.enabled ? 1 : 0
     clip: true
 
     RowLayout {
@@ -32,14 +34,14 @@ StyledRect {
             implicitHeight: icon.implicitHeight + Tokens.padding.large
 
             radius: Tokens.rounding.full
-            color: IdleInhibitor.enabled ? IslandTheme.palette.accent : IslandTheme.palette.chip
+            color: IdleInhibitor.enabled ? IslandTheme.utilities.accent : IslandTheme.utilities.chip
 
             MaterialIcon {
                 id: icon
 
                 anchors.centerIn: parent
                 text: "coffee"
-                color: "#ffffff"
+                color: IdleInhibitor.enabled ? IslandTheme.utilities.onAccent : "white"
                 fontStyle: Tokens.font.icon.large
             }
         }
@@ -58,7 +60,7 @@ StyledRect {
             StyledText {
                 Layout.fillWidth: true
                 text: IdleInhibitor.enabled ? qsTr("Preventing sleep mode") : qsTr("Normal power management")
-                color: IslandTheme.palette.m3onSurfaceVariant
+                color: IslandTheme.utilities.secondary
                 font: Tokens.font.body.small
                 elide: Text.ElideRight
             }
@@ -66,6 +68,9 @@ StyledRect {
 
         Dashboard.IslandSwitch {
             checked: IdleInhibitor.enabled
+            onColour: ShellGlass.enabled ? IslandTheme.utilities.accent : IslandTheme.palette.success
+            offColour: IslandTheme.utilities.chip
+            thumbColour: ShellGlass.enabled && checked ? IslandTheme.utilities.onAccent : "white"
             Accessible.name: qsTr("Keep awake")
             onClicked: IdleInhibitor.enabled = !IdleInhibitor.enabled
         }
@@ -91,14 +96,14 @@ StyledRect {
             implicitHeight: activeText.implicitHeight + Tokens.padding.small
 
             radius: Tokens.rounding.full
-            color: IslandTheme.palette.accent
+            color: IslandTheme.utilities.accent
 
             StyledText {
                 id: activeText
 
                 anchors.centerIn: parent
                 text: qsTr("Active since %1").arg(Qt.formatTime(IdleInhibitor.enabledSince, GlobalConfig.services.useTwelveHourClock ? "hh:mm a" : "hh:mm"))
-                color: "#ffffff"
+                color: IslandTheme.utilities.onAccent
                 font: Tokens.font.body.builders.small.size(Math.round(Tokens.font.body.small.pointSize * 0.9)).build()
             }
         }

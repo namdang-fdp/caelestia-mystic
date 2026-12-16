@@ -191,7 +191,7 @@ StyledWindow {
 
             anchors.fill: parent
             opacity: 0
-            color: Qt.alpha(Colours.palette.m3scrim, 0.76)
+            color: Qt.alpha(Colours.palette.m3scrim, ShellGlass.enabled ? 0.22 : 0.76)
 
             Behavior on opacity {
                 Anim {
@@ -205,7 +205,7 @@ StyledWindow {
             }
         }
 
-        StyledRect {
+        GlassPanel {
             id: panel
 
             anchors.centerIn: parent
@@ -214,9 +214,7 @@ StyledWindow {
             opacity: 0
             scale: 0.96
             radius: Tokens.rounding.extraLarge
-            color: Colours.tPalette.m3surface
-            border.width: 1
-            border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.48)
+            glassDensity: 0.17
 
             Behavior on opacity {
                 Anim {
@@ -232,6 +230,7 @@ StyledWindow {
 
             Elevation {
                 anchors.fill: parent
+                visible: !ShellGlass.enabled
                 radius: parent.radius
                 opacity: parent.opacity
                 z: -1

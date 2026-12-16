@@ -14,6 +14,7 @@ import "modules/areapicker"
 import "modules/lock"
 import "modules/monitorprofiles"
 import "modules/musicshow"
+import "modules/launcher" as Launcher
 import QtQuick
 import Quickshell
 import qs.services
@@ -35,6 +36,7 @@ ShellRoot {
 
     Background {}
     Drawers {}
+    Launcher.Spotlight {}
     Docks {}
     Switchers {}
     AreaPicker {}

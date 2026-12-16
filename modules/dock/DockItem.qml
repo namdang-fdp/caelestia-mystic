@@ -63,7 +63,7 @@ Item {
     property real dropBoost: drop.containsDrag ? 1.18 : 1
 
     function bounceOnce(): void {
-        if (DockConfig.bounce && dock.shownState && !bounceAnim.running)
+        if (DockConfig.bounce && !IslandTools.reduceMotion && dock.shownState && !bounceAnim.running)
             bounceAnim.start();
     }
 
@@ -294,12 +294,10 @@ Item {
             }
         }
 
-        IconImage {
+        AppIcon {
             anchors.fill: parent
             visible: root.isApp
-            asynchronous: true
-            mipmap: true
-            source: root.isApp ? Quickshell.iconPath(root.entry?.icon || root.modelData, "image-missing") : ""
+            name: root.isApp ? (root.entry?.icon || root.modelData) : ""
 
             layer.enabled: mouse.pressed
             layer.effect: MultiEffect {
